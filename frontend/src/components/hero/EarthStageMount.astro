@@ -1,0 +1,263 @@
+---
+import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
+---
+
+<section
+  id="earth-stage"
+  aria-label="Interactive Asia-Pacific particle Earth viewport"
+  class="relative flex min-h-[380px] sm:min-h-[440px] lg:min-h-[540px] flex-col justify-between border border-border bg-surface p-4 sm:p-5 md:p-6"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+    <div class="space-y-0.5">
+      <p class="text-xs font-medium text-ink">Orbital viewport</p>
+      <p class="text-xs text-muted">{INITIAL_GLOBE_FOCUS.label}</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div
+        role="group"
+        aria-label="Pointer particle interaction mode"
+        class="inline-flex border border-border bg-ground p-0.5 text-xs"
+      >
+        <button
+          type="button"
+          data-earth-mode="repel"
+          aria-pressed="true"
+          class="min-h-8 px-2.5 py-1 font-medium text-ground bg-signal transition-colors"
+        >
+          Repel
+        </button>
+        <button
+          type="button"
+          data-earth-mode="attract"
+          aria-pressed="false"
+          class="min-h-8 px-2.5 py-1 font-medium text-muted hover:text-ink transition-colors"
+        >
+          Attract
+        </button>
+      </div>
+
+      <button
+        type="button"
+        data-earth-reset
+        class="min-h-8 border border-border bg-ground px-2.5 py-1 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
+      >
+        Reset view
+      </button>
+    </div>
+  </div>
+
+  <div
+    data-earth-canvas-mount
+    class="relative my-2 flex flex-1 items-center justify-center overflow-hidden min-h-[270px] sm:min-h-[330px] lg:min-h-[410px]"
+  >
+    <canvas
+      data-earth-canvas
+      tabindex="0"
+      role="application"
+      aria-roledescription="Interactive 3D particle globe"
+      aria-label="Interactive 3D particle Earth oriented toward Asia-Pacific. Drag to rotate, move pointer to displace particles, or press arrow keys to rotate."
+      class="block h-full w-full cursor-grab touch-pan-y select-none"
+    ></canvas>
+
+    <!-- Accessible cartographic fallback when WebGL is disabled, unavailable, or context is lost -->
+    <div
+      data-earth-fallback
+      hidden
+      role="region"
+      aria-label="Static Asia-Pacific cartographic reference fallback"
+      class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-ground/95 p-6 text-center"
+    >
+      <svg
+        viewBox="0 0 400 400"
+        class="h-56 w-56 sm:h-64 sm:w-64"
+        role="img"
+        aria-label="Static Asia-Pacific coordinate projection fallback"
+      >
+        <circle cx="200" cy="200" r="154" fill="#05080D" stroke="#1B2838" stroke-width="1" />
+        <circle
+          cx="200"
+          cy="200"
+          r="142"
+          fill="none"
+          stroke="#293C54"
+          stroke-width="1"
+          stroke-dasharray="2 6"
+        />
+        <ellipse cx="200" cy="200" rx="74" ry="142" fill="none" stroke="#1B2838" stroke-width="1" />
+        <ellipse cx="200" cy="200" rx="116" ry="142" fill="none" stroke="#1B2838" stroke-width="1" />
+        <path d="M58 200 H342" stroke="#1B2838" stroke-width="1" />
+        <path d="M72 138 H328" stroke="#1B2838" stroke-width="1" />
+        <path d="M72 262 H328" stroke="#1B2838" stroke-width="1" />
+        <path d="M200 48 V352" stroke="#1B2838" stroke-width="1" />
+        <!-- Schematic APAC landmass silhouettes (Asia, Japan, Maritime SE Asia, Australia) -->
+        <path
+          d="M120 120 L165 110 L215 118 L236 142 L210 165 L186 184 L160 172 L134 148 Z"
+          fill="none"
+          stroke="#2ED3EC"
+          stroke-width="1.2"
+          stroke-opacity="0.7"
+        />
+        <path
+          d="M248 128 L258 136 L252 152 L244 146 Z"
+          fill="none"
+          stroke="#2ED3EC"
+          stroke-width="1.2"
+          stroke-opacity="0.85"
+        />
+        <path
+          d="M174 198 L208 194 L224 206 L192 212 Z M228 176 L236 188 L232 198"
+          fill="none"
+          stroke="#2ED3EC"
+          stroke-width="1.2"
+          stroke-opacity="0.85"
+        />
+        <path
+          d="M214 238 L254 232 L268 258 L244 274 L214 264 Z"
+          fill="none"
+          stroke="#2ED3EC"
+          stroke-width="1.2"
+          stroke-opacity="0.75"
+        />
+      </svg>
+      <div class="max-w-[42ch] space-y-1">
+        <p class="text-xs font-medium text-ink">Static cartographic fallback active</p>
+        <p data-earth-fallback-reason class="text-xs text-muted">
+          WebGL acceleration is unavailable. Core trade navigation remains accessible.
+        </p>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="absolute inset-0 flex items-center justify-center bg-ground p-6 text-center">
+        <p class="max-w-[40ch] text-xs text-muted">
+          JavaScript is disabled. The interactive 3D particle Earth requires WebGL and JavaScript;
+          page structure and data tables remain available below.
+        </p>
+      </div>
+    </noscript>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs">
+    <span class="inline-flex items-center gap-2 text-muted">
+      <span data-earth-status-dot class="inline-block h-1.5 w-1.5 bg-signal" aria-hidden="true"></span>
+      <span data-earth-status-text>Natural Earth 1:50m particle sphere</span>
+    </span>
+    <span class="tabular-data text-muted">
+      {INITIAL_GLOBE_FOCUS.latitudeDeg.toFixed(2)}°N {INITIAL_GLOBE_FOCUS.longitudeDeg.toFixed(2)}°E
+    </span>
+  </div>
+</section>
+
+<script>
+  import { ParticleEarthScene } from '@/webgl/earth/ParticleEarthScene';
+  import type { PointerFieldMode } from '@/webgl/earth/types';
+
+  declare global {
+    interface Window {
+      __APAC_EARTH__?: ParticleEarthScene;
+    }
+  }
+
+  function initEarthStage(): (() => void) | undefined {
+    const mount = document.querySelector<HTMLElement>('[data-earth-canvas-mount]');
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-earth-canvas]');
+    const fallbackEl = document.querySelector<HTMLElement>('[data-earth-fallback]');
+    const fallbackReasonEl = document.querySelector<HTMLElement>('[data-earth-fallback-reason]');
+    const statusDotEl = document.querySelector<HTMLElement>('[data-earth-status-dot]');
+    const statusTextEl = document.querySelector<HTMLElement>('[data-earth-status-text]');
+    const modeButtons = document.querySelectorAll<HTMLButtonElement>('[data-earth-mode]');
+    const resetButton = document.querySelector<HTMLButtonElement>('[data-earth-reset]');
+
+    if (!mount || !canvas) return undefined;
+
+    const activateFallback = (reason: string) => {
+      canvas.hidden = true;
+      if (fallbackEl) fallbackEl.hidden = false;
+      if (fallbackReasonEl) fallbackReasonEl.textContent = reason;
+      if (statusDotEl) {
+        statusDotEl.classList.remove('bg-signal');
+        statusDotEl.classList.add('bg-amber');
+      }
+      if (statusTextEl) {
+        statusTextEl.textContent = 'Cartographic SVG fallback active';
+      }
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('webglFallback') === '1') {
+      activateFallback('Simulated WebGL unavailability via diagnostic parameter.');
+      return undefined;
+    }
+
+    const syncModeButtons = (mode: PointerFieldMode) => {
+      modeButtons.forEach((btn) => {
+        const isSelected = btn.dataset.earthMode === mode;
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        btn.classList.toggle('bg-signal', isSelected);
+        btn.classList.toggle('text-ground', isSelected);
+        btn.classList.toggle('text-muted', !isSelected);
+      });
+    };
+
+    const scene = new ParticleEarthScene({
+      container: mount,
+      canvas,
+      initialLonDeg: 118.0,
+      initialLatDeg: 14.0,
+      onFallback: activateFallback,
+      onModeChange: syncModeButtons,
+      onStatus: (stats) => {
+        if (!statusTextEl) return;
+        const motionNote = stats.reducedMotion ? ' (reduced motion)' : '';
+        statusTextEl.textContent = `Natural Earth 1:50m${motionNote}, ${stats.activeParticles.toLocaleString()} particles (${stats.tier})`;
+      },
+    });
+
+    window.__APAC_EARTH__ = scene;
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.earthMode === 'attract' ? 'attract' : 'repel';
+        scene.setFieldMode(mode);
+        syncModeButtons(mode);
+      });
+    });
+
+    resetButton?.addEventListener('click', () => {
+      scene.resetOrientation();
+    });
+
+    canvas.addEventListener('keydown', (event) => {
+      const step = event.shiftKey ? 0.16 : 0.08;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        scene.nudgeRotation(-step, 0);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        scene.nudgeRotation(step, 0);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        scene.nudgeRotation(0, -step);
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        scene.nudgeRotation(0, step);
+      } else if (event.key === 'Home' || event.key === 'r' || event.key === 'R') {
+        event.preventDefault();
+        scene.resetOrientation();
+      }
+    });
+
+    void scene.init();
+
+    return () => {
+      scene.dispose();
+      delete window.__APAC_EARTH__;
+    };
+  }
+
+  const cleanup = initEarthStage();
+  window.addEventListener('pagehide', () => {
+    cleanup?.();
+  });
+</script>

@@ -1,0 +1,99 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import HeroSection from '@/components/hero/HeroSection.astro';
+import { APAC_ECONOMIES } from '@/data/apacEconomies';
+---
+
+<BaseLayout>
+  <HeroSection />
+
+  <section id="data-principles" class="border-b border-border bg-surface">
+    <div class="mx-auto max-w-[85rem] px-5 py-12 md:px-10 md:py-16">
+      <div class="mb-8 max-w-[62ch] space-y-2">
+        <h2 class="text-xl font-semibold tracking-[-0.015em] text-ink md:text-2xl">
+          Separated data architecture
+        </h2>
+        <p class="text-sm leading-relaxed text-muted md:text-base">
+          Trade statistics and vehicle position feeds answer fundamentally different questions.
+          The frontend data layer enforces strict separation between commercial trade contracts and
+          movement telemetry.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <article class="border border-border bg-ground p-6 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-ink">Trade statistics contract</h3>
+            <span class="tabular-data text-xs text-signal">src/types/trade.ts</span>
+          </div>
+          <p class="text-sm leading-relaxed text-muted">
+            Captures reporter and partner ISO identifiers, HS/SITC/BEC classification revisions,
+            flow direction, value, currency, quantity, unit, source URL, reporting period, retrieval
+            timestamp, and observation status.
+          </p>
+        </article>
+
+        <article class="border border-border bg-ground p-6 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-ink">Transport movement contract</h3>
+            <span class="tabular-data text-xs text-signal">src/types/transport.ts</span>
+          </div>
+          <p class="text-sm leading-relaxed text-muted">
+            Models AIS vessel, ADS-B aircraft, and mode-share observations independently. Enforces
+            a compile-time guardrail prohibiting inferred cargo value or bilateral trade claims
+            from spatial coordinates alone.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="observatory-foundation" class="py-12 md:py-16">
+    <div class="mx-auto max-w-[85rem] px-5 md:px-10 space-y-8">
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div class="max-w-[62ch] space-y-2">
+          <h2 class="text-xl font-semibold tracking-[-0.015em] text-ink md:text-2xl">
+            Initial APAC economy identifiers
+          </h2>
+          <p class="text-sm leading-relaxed text-muted md:text-base">
+            Country-level ISO 3166-1 identifiers and geographic centroids prepared for Milestone 1B
+            region highlighting and Milestone 1C search filtering. No trade values are shown yet.
+          </p>
+        </div>
+        <span class="inline-flex items-center gap-2 self-start border border-border bg-surface px-3 py-1.5 text-xs text-muted md:self-auto">
+          <span class="inline-block h-1.5 w-1.5 bg-amber" aria-hidden="true"></span>
+          <span>Live statistical ingestion pending</span>
+        </span>
+      </div>
+
+      <div class="w-full max-w-full overflow-x-auto border border-border bg-surface">
+        <table class="w-full min-w-[600px] border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-border text-xs font-medium text-muted">
+              <th scope="col" class="px-4 py-3">ISO3</th>
+              <th scope="col" class="px-4 py-3">Economy</th>
+              <th scope="col" class="px-4 py-3">Subregion</th>
+              <th scope="col" class="px-4 py-3">Region highlight key</th>
+              <th scope="col" class="px-4 py-3 text-right">Reference centroid (lon, lat)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            {
+              APAC_ECONOMIES.map((economy) => (
+                <tr class="hover:bg-surface-elevated transition-colors">
+                  <td class="tabular-data px-4 py-3 font-medium text-signal">{economy.iso3}</td>
+                  <td class="px-4 py-3 text-ink">{economy.name}</td>
+                  <td class="px-4 py-3 text-muted">{economy.subregion}</td>
+                  <td class="tabular-data px-4 py-3 text-muted">{economy.highlightRegionId}</td>
+                  <td class="tabular-data px-4 py-3 text-right text-muted">
+                    {economy.centroid[0].toFixed(2)}, {economy.centroid[1].toFixed(2)}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

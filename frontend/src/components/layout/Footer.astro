@@ -1,0 +1,54 @@
+---
+import { REPOSITORY_URL } from '@/data/navigation';
+---
+
+<footer class="border-t border-border bg-surface">
+  <div
+    class="mx-auto flex max-w-[85rem] flex-col gap-8 px-5 py-12 md:flex-row md:items-start md:justify-between md:px-10"
+  >
+    <div class="max-w-[54ch] space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-block h-2 w-2 bg-amber" aria-hidden="true"></span>
+        <span class="text-sm font-medium text-ink">APAC TradeScope</span>
+      </div>
+      <p class="text-sm leading-relaxed text-muted">
+        Early foundation stage. Official trade statistics are periodic and remain strictly separated
+        from transport position observations. No live external trade datasets are served yet.
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-4 md:items-end">
+      <nav aria-label="Footer navigation" class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <a href="/explore" class="text-muted hover:text-ink transition-colors">Explore</a>
+        <a href="/about" class="text-muted hover:text-ink transition-colors">About</a>
+        <a
+          href={`${REPOSITORY_URL}/blob/main/LICENSE`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-muted hover:text-ink transition-colors"
+        >
+          MIT Licence
+        </a>
+        <a
+          href={`${REPOSITORY_URL}/blob/main/SECURITY.md`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-muted hover:text-ink transition-colors"
+        >
+          Security
+        </a>
+        <a
+          href={REPOSITORY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-muted hover:text-ink transition-colors"
+        >
+          GitHub
+        </a>
+      </nav>
+      <p class="text-xs text-muted">
+        Source code released under the MIT License. External datasets remain subject to provider terms.
+      </p>
+    </div>
+  </div>
+</footer>

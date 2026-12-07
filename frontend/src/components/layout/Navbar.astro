@@ -1,0 +1,126 @@
+---
+import { PRIMARY_NAV_ITEMS } from '@/data/navigation';
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="sticky top-0 z-40 border-b border-border bg-ground">
+  <div class="mx-auto flex h-16 max-w-[85rem] items-center justify-between px-5 md:px-10">
+    <a
+      href="/"
+      class="inline-flex items-center gap-3 text-ink hover:text-signal transition-colors duration-150"
+      aria-label="APAC TradeScope home"
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        class="shrink-0"
+      >
+        <circle cx="12" cy="12" r="9.5" stroke="#293C54" stroke-width="1.25" />
+        <ellipse cx="12" cy="12" rx="4.5" ry="9.5" stroke="#2ED3EC" stroke-width="1.15" />
+        <line x1="2.5" y1="12" x2="21.5" y2="12" stroke="#2ED3EC" stroke-width="1.15" />
+        <circle cx="15" cy="9.5" r="1.75" fill="#2ED3EC" />
+      </svg>
+      <span class="text-[0.95rem] font-semibold tracking-[-0.015em]">APAC TradeScope</span>
+    </a>
+
+    <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-7">
+      {
+        PRIMARY_NAV_ITEMS.map((item) => {
+          const isCurrent = !item.external && currentPath === item.href;
+          return (
+            <a
+              href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener noreferrer' : undefined}
+              aria-current={isCurrent ? 'page' : undefined}
+              class:list={[
+                'text-sm font-medium transition-colors duration-150 py-1',
+                isCurrent ? 'text-signal' : 'text-muted hover:text-ink',
+              ]}
+            >
+              {item.label}
+              {item.external && <span class="sr-only"> (opens in new tab)</span>}
+            </a>
+          );
+        })
+      }
+    </nav>
+
+    <button
+      id="mobile-menu-toggle"
+      type="button"
+      class="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-border text-ink hover:border-signal transition-colors"
+      aria-expanded="false"
+      aria-controls="mobile-navigation-drawer"
+      aria-label="Open navigation menu"
+    >
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <line x1="3" y1="6" x2="17" y2="6" stroke="currentColor" stroke-width="1.5" />
+        <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.5" />
+        <line x1="3" y1="14" x2="17" y2="14" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </button>
+  </div>
+
+  <div
+    id="mobile-navigation-drawer"
+    hidden
+    class="md:hidden border-t border-border bg-surface px-5 py-4"
+  >
+    <nav aria-label="Mobile navigation" class="flex flex-col divide-y divide-border">
+      {
+        PRIMARY_NAV_ITEMS.map((item) => (
+          <a
+            href={item.href}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+            class="flex items-center justify-between py-3.5 text-base font-medium text-ink hover:text-signal transition-colors"
+          >
+            <span>{item.label}</span>
+            {item.plannedStage && (
+              <span class="text-xs text-muted">{item.plannedStage}</span>
+            )}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggleBtn = document.getElementById('mobile-menu-toggle');
+  const drawer = document.getElementById('mobile-navigation-drawer');
+
+  if (toggleBtn && drawer) {
+    const closeDrawer = () => {
+      drawer.hidden = true;
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      toggleBtn.setAttribute('aria-label', 'Open navigation menu');
+    };
+
+    const openDrawer = () => {
+      drawer.hidden = false;
+      toggleBtn.setAttribute('aria-expanded', 'true');
+      toggleBtn.setAttribute('aria-label', 'Close navigation menu');
+    };
+
+    toggleBtn.addEventListener('click', () => {
+      if (drawer.hidden) {
+        openDrawer();
+      } else {
+        closeDrawer();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !drawer.hidden) {
+        closeDrawer();
+        toggleBtn.focus();
+      }
+    });
+  }
+</script>

@@ -1,0 +1,35 @@
+---
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'APAC TradeScope — Asia-Pacific Trade & Logistics Intelligence Observatory',
+  description = 'Open-source observatory exploring Asia-Pacific trade relationships, commodity classifications, economic indicators, and transport context with transparent provenance.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#05080d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body class="bg-ground text-ink antialiased flex flex-col min-h-dvh">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <Navbar />
+    <main id="main-content" class="flex-1 w-full min-w-0">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

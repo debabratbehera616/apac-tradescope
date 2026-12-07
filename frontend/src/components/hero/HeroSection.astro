@@ -1,0 +1,68 @@
+---
+import EarthStageMount from '@/components/hero/EarthStageMount.astro';
+import { APAC_ECONOMIES, INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
+import { REPOSITORY_URL } from '@/data/navigation';
+---
+
+<section class="border-b border-border">
+  <div class="mx-auto max-w-[85rem] px-5 py-12 md:px-10 md:py-16 lg:py-20">
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+      <div class="flex flex-col justify-between gap-8 lg:col-span-6">
+        <div class="space-y-6">
+          <p class="inline-flex items-center gap-2.5 text-xs font-medium text-muted">
+            <span class="inline-block h-2 w-2 bg-amber" aria-hidden="true"></span>
+            <span>Foundation stage: Asia-Pacific particle Earth</span>
+          </p>
+
+          <h1
+            class="text-[clamp(2.25rem,3.9vw,3.75rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-ink"
+          >
+            The world moves.<br />See how.
+          </h1>
+
+          <p class="max-w-[54ch] text-base leading-relaxed text-muted md:text-[1.0625rem]">
+            An open-source Asia-Pacific trade and logistics observatory built to connect official
+            merchandise statistics, product classifications, and separated transport observations
+            with clear source provenance.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="#observatory-foundation"
+              class="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-signal px-5 py-2.5 text-sm font-semibold text-ground hover:bg-ink transition-colors duration-150"
+            >
+              Inspect initial scope
+            </a>
+            <a
+              href={REPOSITORY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-border-strong bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:border-signal transition-colors duration-150"
+            >
+              Read repository docs
+            </a>
+          </div>
+        </div>
+
+        <dl class="grid grid-cols-2 gap-6 border-t border-border pt-6">
+          <div>
+            <dt class="text-xs text-muted">Initial focal coordinate</dt>
+            <dd class="tabular-data mt-1 text-sm font-medium text-ink">
+              {INITIAL_GLOBE_FOCUS.latitudeDeg.toFixed(2)}°N {INITIAL_GLOBE_FOCUS.longitudeDeg.toFixed(2)}°E
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">Scoped APAC economies</dt>
+            <dd class="tabular-data mt-1 text-sm font-medium text-ink">
+              {APAC_ECONOMIES.length} reference ISO codes
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="lg:col-span-6">
+        <EarthStageMount />
+      </div>
+    </div>
+  </div>
+</section>

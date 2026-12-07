@@ -1,0 +1,97 @@
+{
+  "dataset": "Natural Earth 1:50m (countries-50m.json & land-50m.json) via world-atlas",
+  "version": "world-atlas@2.0.2 (Natural Earth v4.1.0)",
+  "provenance": "https://github.com/topojson/world-atlas | https://www.naturalearthdata.com/",
+  "licence": "Natural Earth (Public Domain) + world-atlas redistribution (ISC)",
+  "generatedAt": "reproducible-seed-20261208",
+  "totalParticles": 24652,
+  "binaryBytes": 394448,
+  "countsByKind": {
+    "interior": 14683,
+    "coastline": 4176,
+    "islandCoastline": 5045,
+    "graticule": 748
+  },
+  "apacCoverage": {
+    "156": {
+      "iso3": "CHN",
+      "name": "China",
+      "particles": 1188
+    },
+    "158": {
+      "iso3": "TWN",
+      "name": "Taiwan",
+      "particles": 35
+    },
+    "242": {
+      "iso3": "FJI",
+      "name": "Fiji",
+      "particles": 81
+    },
+    "356": {
+      "iso3": "IND",
+      "name": "India",
+      "particles": 477
+    },
+    "360": {
+      "iso3": "IDN",
+      "name": "Indonesia",
+      "particles": 1235
+    },
+    "392": {
+      "iso3": "JPN",
+      "name": "Japan",
+      "particles": 328
+    },
+    "410": {
+      "iso3": "KOR",
+      "name": "Republic of Korea",
+      "particles": 68
+    },
+    "458": {
+      "iso3": "MYS",
+      "name": "Malaysia",
+      "particles": 103
+    },
+    "554": {
+      "iso3": "NZL",
+      "name": "New Zealand",
+      "particles": 186
+    },
+    "598": {
+      "iso3": "PNG",
+      "name": "Papua New Guinea",
+      "particles": 242
+    },
+    "608": {
+      "iso3": "PHL",
+      "name": "Philippines",
+      "particles": 398
+    },
+    "702": {
+      "iso3": "SGP",
+      "name": "Singapore",
+      "particles": 5
+    },
+    "704": {
+      "iso3": "VNM",
+      "name": "Viet Nam",
+      "particles": 94
+    },
+    "764": {
+      "iso3": "THA",
+      "name": "Thailand",
+      "particles": 115
+    },
+    "036": {
+      "iso3": "AUS",
+      "name": "Australia",
+      "particles": 1271
+    },
+    "090": {
+      "iso3": "SLB",
+      "name": "Solomon Islands",
+      "particles": 113
+    }
+  }
+}

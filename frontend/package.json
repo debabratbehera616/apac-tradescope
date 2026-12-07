@@ -1,0 +1,32 @@
+{
+  "name": "apac-tradescope-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Frontend web application for APAC TradeScope (Asia-Pacific Trade & Logistics Intelligence Observatory).",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "earth:generate": "node scripts/generate-earth-points.mjs",
+    "earth:validate": "node scripts/validate-earth-points.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@fontsource/ibm-plex-sans": "^5.2.5",
+    "@tailwindcss/vite": "^4.1.4",
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.4",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/three": "^0.174.0",
+    "@types/topojson-client": "^3.1.5",
+    "topojson-client": "^3.1.0",
+    "typescript": "^5.8.3",
+    "world-atlas": "^2.0.2"
+  }
+}
