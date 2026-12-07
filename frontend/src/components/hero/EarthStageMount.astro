@@ -184,6 +184,15 @@ import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
       }
     };
 
+    const restoreWebGLStage = () => {
+      if (fallbackEl) fallbackEl.hidden = true;
+      canvas.hidden = false;
+      if (statusDotEl) {
+        statusDotEl.classList.remove('bg-amber');
+        statusDotEl.classList.add('bg-signal');
+      }
+    };
+
     const params = new URLSearchParams(window.location.search);
     if (params.get('webglFallback') === '1') {
       activateFallback('Simulated WebGL unavailability via diagnostic parameter.');
@@ -206,6 +215,7 @@ import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
       initialLonDeg: 118.0,
       initialLatDeg: 14.0,
       onFallback: activateFallback,
+      onRecovery: restoreWebGLStage,
       onModeChange: syncModeButtons,
       onStatus: (stats) => {
         if (!statusTextEl) return;

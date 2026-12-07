@@ -14,6 +14,7 @@ import {
 } from '@/webgl/earth/interactionController';
 import type {
   EarthFallbackCallback,
+  EarthRecoveryCallback,
   EarthRuntimeStats,
   EarthStatusCallback,
   PointerFieldMode,
@@ -28,6 +29,7 @@ export interface ParticleEarthSceneOptions {
   initialLatDeg?: number;
   onStatus?: EarthStatusCallback;
   onFallback?: EarthFallbackCallback;
+  onRecovery?: EarthRecoveryCallback;
   onModeChange?: (mode: PointerFieldMode) => void;
 }
 
@@ -38,6 +40,7 @@ export class ParticleEarthScene {
   private readonly canvas: HTMLCanvasElement;
   private readonly onStatus: EarthStatusCallback | undefined;
   private readonly onFallback: EarthFallbackCallback | undefined;
+  private readonly onRecovery: EarthRecoveryCallback | undefined;
   private readonly abortController = new AbortController();
 
   private renderer: THREE.WebGLRenderer | null = null;
@@ -61,6 +64,7 @@ export class ParticleEarthScene {
   private reducedMotion = false;
   private isVisibleInViewport = true;
   private isTabVisible = true;
+  private isContextLost = false;
   private isDisposed = false;
   private rafId: number | null = null;
 
@@ -81,6 +85,7 @@ export class ParticleEarthScene {
     this.canvas = options.canvas;
     this.onStatus = options.onStatus;
     this.onFallback = options.onFallback;
+    this.onRecovery = options.onRecovery;
     this.initialLonDeg = options.initialLonDeg ?? 118.0;
     this.initialLatDeg = options.initialLatDeg ?? 14.0;
     this.preset = selectQualityPreset();
@@ -397,17 +402,24 @@ export class ParticleEarthScene {
 
   private readonly handleContextLost = (event: Event): void => {
     event.preventDefault();
+    this.isContextLost = true;
     this.stopLoop();
     this.onFallback?.('WebGL graphics context was interrupted.');
   };
 
   private readonly handleContextRestored = (): void => {
+    if (this.isDisposed) return;
+    this.isContextLost = false;
+    this.onRecovery?.();
+    this.applyQualityPreset(this.preset);
     this.handleResize();
+    this.emitStatus();
+    this.renderSingleFrame();
     this.startLoopIfActive();
   };
 
   private startLoopIfActive(): void {
-    if (this.isDisposed || this.rafId !== null) return;
+    if (this.isDisposed || this.isContextLost || this.rafId !== null) return;
     if (!this.isVisibleInViewport || !this.isTabVisible) return;
     this.lastTimestampMs = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
@@ -421,7 +433,7 @@ export class ParticleEarthScene {
   }
 
   private readonly tick = (nowMs: number): void => {
-    if (this.isDisposed || !this.isVisibleInViewport || !this.isTabVisible) {
+    if (this.isDisposed || this.isContextLost || !this.isVisibleInViewport || !this.isTabVisible) {
       this.rafId = null;
       return;
     }
@@ -469,7 +481,14 @@ export class ParticleEarthScene {
   };
 
   private renderSingleFrame(): void {
-    if (!this.renderer || !this.scene || !this.camera || !this.globeGroup || !this.earthMaterial) {
+    if (
+      this.isContextLost ||
+      !this.renderer ||
+      !this.scene ||
+      !this.camera ||
+      !this.globeGroup ||
+      !this.earthMaterial
+    ) {
       return;
     }
 

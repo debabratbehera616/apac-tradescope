@@ -38,3 +38,4 @@ export interface EarthDatasetMetadata {
 
 export type EarthStatusCallback = (stats: EarthRuntimeStats) => void;
 export type EarthFallbackCallback = (reason: string) => void;
+export type EarthRecoveryCallback = () => void;

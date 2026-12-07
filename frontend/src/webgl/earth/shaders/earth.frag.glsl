@@ -1,4 +1,8 @@
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 
 varying float vKind;
 varying float vFacing;
@@ -12,8 +16,8 @@ void main() {
   if (dist > 0.5) discard;
 
   // Anti-aliased soft circular particle disc with crisp inner core
-  float discAlpha = smoothstep(0.5, 0.14, dist);
-  float coreMask = smoothstep(0.32, 0.0, dist);
+  float discAlpha = 1.0 - smoothstep(0.14, 0.5, dist);
+  float coreMask = 1.0 - smoothstep(0.0, 0.32, dist);
 
   // Back hemisphere stays faint so front APAC geography remains crisp and legible
   float hemisphereVisibility = mix(0.09, 1.0, smoothstep(-0.22, 0.42, vFacing));

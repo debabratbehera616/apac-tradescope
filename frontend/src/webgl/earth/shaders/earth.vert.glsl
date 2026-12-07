@@ -53,7 +53,7 @@ void main() {
   // Continuous pointer attraction / repulsion field on globe surface
   if (uHoverActive > 0.001 && motionScale > 0.01) {
     float distHover = distance(unitPos, uHoverPoint);
-    float falloff = smoothstep(0.36, 0.0, distHover) * uHoverActive * motionScale;
+    float falloff = (1.0 - smoothstep(0.0, 0.36, distHover)) * uHoverActive * motionScale;
 
     if (falloff > 0.001) {
       vec3 rawDir = uHoverMode > 0.0 ? (uHoverPoint - unitPos) : (unitPos - uHoverPoint);
@@ -80,7 +80,7 @@ void main() {
       if (stamp > -100.0 && age >= 0.0 && age < 2.6) {
         vec3 impulseCenter = uImpulses[i].xyz;
         float distImp = distance(unitPos, impulseCenter);
-        float spatial = smoothstep(0.30, 0.0, distImp);
+        float spatial = 1.0 - smoothstep(0.0, 0.30, distImp);
 
         if (spatial > 0.001) {
           float decay = exp(-2.35 * age);
