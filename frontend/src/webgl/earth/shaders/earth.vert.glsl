@@ -18,6 +18,7 @@ uniform float uHoverMode;
 uniform vec4 uImpulses[IMPULSE_SLOTS];
 uniform vec4 uImpulseDirs[IMPULSE_SLOTS];
 uniform float uHighlightRegionId;
+uniform float uScrollDispersion;
 
 varying float vKind;
 varying float vFacing;
@@ -35,10 +36,15 @@ void main() {
 
   // Subtle radial relief distinguishing coastline ridges from continental interiors
   float relief = 0.0;
+  float strata = 0.0;
   if (aKind > 0.5 && aKind < 2.5) {
     relief = 0.0045;
+    strata = 0.032;
   } else if (aKind > 2.5) {
     relief = -0.004;
+    strata = 0.018;
+  } else {
+    strata = -0.012;
   }
 
   // Gentle organic breathing along sphere surface (disabled under reduced motion)
@@ -46,7 +52,8 @@ void main() {
   float waveB = cos(uTime * 0.42 + aPhase * 4.18879 + unitPos.x * 3.8);
   float ambientOffset = (aKind > 2.5 ? 0.0 : (waveA * 0.5 + waveB * 0.5) * 0.0055 * motionScale);
 
-  vec3 displaced = unitPos * (1.0 + relief + ambientOffset);
+  float scrollRadial = strata * clamp(uScrollDispersion, 0.0, 1.0) * motionScale;
+  vec3 displaced = unitPos * (1.0 + relief + ambientOffset + scrollRadial);
   float hoverEnergy = 0.0;
   float springEnergy = 0.0;
 

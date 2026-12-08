@@ -1,0 +1,35 @@
+---
+interface Props {
+  sourceName: string;
+  reportingPeriod: string;
+  unitOrCurrency: string;
+  isPlaceholder?: boolean;
+}
+
+const { sourceName, reportingPeriod, unitOrCurrency, isPlaceholder = true } = Astro.props;
+---
+
+<dl class="grid grid-cols-1 gap-2 border-t border-border pt-3 text-xs sm:grid-cols-3">
+  <div>
+    <dt class="text-muted">Source</dt>
+    <dd class="mt-0.5 font-medium text-ink">{sourceName}</dd>
+  </div>
+  <div>
+    <dt class="text-muted">Reporting period</dt>
+    <dd class="tabular-data mt-0.5 text-ink">{reportingPeriod}</dd>
+  </div>
+  <div>
+    <dt class="text-muted">Unit / Status</dt>
+    <dd class="mt-0.5 flex flex-wrap items-center gap-2 text-ink">
+      <span class="tabular-data">{unitOrCurrency}</span>
+      {
+        isPlaceholder && (
+          <span class="inline-flex items-center gap-1.5 text-amber">
+            <span class="inline-block h-1.5 w-1.5 bg-amber" aria-hidden="true" />
+            <span>Placeholder</span>
+          </span>
+        )
+      }
+    </dd>
+  </div>
+</dl>

@@ -36,6 +36,14 @@ export interface EarthDatasetMetadata {
   apacCoverage: Record<string, { name: string; iso3: string; particles: number }>;
 }
 
+export interface EarthScrollState {
+  progress: number;
+  cameraZOffset: number;
+  yawOffsetRad: number;
+  pitchOffsetRad: number;
+  dispersion: number;
+}
+
 export type EarthStatusCallback = (stats: EarthRuntimeStats) => void;
 export type EarthFallbackCallback = (reason: string) => void;
 export type EarthRecoveryCallback = () => void;

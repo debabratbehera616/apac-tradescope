@@ -1,0 +1,107 @@
+---
+import { REGIONAL_TRADE_PULSE_SLOTS } from '@/data/placeholders';
+---
+
+<section id="regional-pulse" aria-labelledby="regional-pulse-heading" class="scroll-mt-20 border-y border-border bg-surface">
+  <div class="mx-auto max-w-[85rem] px-5 py-12 md:px-10 md:py-16 space-y-8">
+    <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-[62ch] space-y-2">
+        <h2 id="regional-pulse-heading" class="text-xl font-semibold tracking-[-0.015em] text-ink md:text-2xl">
+          Regional trade pulse
+        </h2>
+        <p class="text-sm leading-relaxed text-muted md:text-base">
+          Structured indicator slots designed to display official periodic trade metrics once
+          backend ingestion is active. Every metric separates statistical trade reporting from
+          movement observations.
+        </p>
+      </div>
+
+      <p class="inline-flex items-center gap-2 self-start text-xs font-medium text-amber md:self-auto">
+        <span class="inline-block h-2 w-2 bg-amber" aria-hidden="true"></span>
+        <span>Illustrative structure only — no live statistics</span>
+      </p>
+    </div>
+
+    <!-- Mobile stacked instrument rows (no horizontal clipping on narrow screens) -->
+    <div class="space-y-3 md:hidden">
+      {
+        REGIONAL_TRADE_PULSE_SLOTS.map((slot) => (
+          <article class="border border-border bg-ground p-4 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <h3 class="text-sm font-semibold text-ink">{slot.indicator}</h3>
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber">
+                <span class="inline-block h-1.5 w-1.5 bg-amber" aria-hidden="true" />
+                <span>Placeholder</span>
+              </span>
+            </div>
+            <p class="text-xs leading-relaxed text-muted">{slot.questionAnswered}</p>
+            <dl class="grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs">
+              <div>
+                <dt class="text-muted">Candidate source</dt>
+                <dd class="mt-0.5 text-ink">{slot.candidateSource}</dd>
+              </div>
+              <div>
+                <dt class="text-muted">Reporting period</dt>
+                <dd class="tabular-data mt-0.5 text-ink">{slot.referencePeriod}</dd>
+              </div>
+              <div>
+                <dt class="text-muted">Unit / Currency</dt>
+                <dd class="tabular-data mt-0.5 text-ink">{slot.unitOrCurrency}</dd>
+              </div>
+              <div>
+                <dt class="text-muted">Pipeline state</dt>
+                <dd class="mt-0.5 text-ink">{slot.statusDetail}</dd>
+              </div>
+            </dl>
+          </article>
+        ))
+      }
+    </div>
+
+    <!-- Desktop tabular matrix -->
+    <div class="hidden md:block w-full max-w-full overflow-x-auto border border-border bg-ground">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr class="border-b border-border text-xs font-medium text-muted">
+            <th scope="col" class="px-4 py-3">Indicator slot</th>
+            <th scope="col" class="px-4 py-3">Candidate source</th>
+            <th scope="col" class="px-4 py-3">Reporting period</th>
+            <th scope="col" class="px-4 py-3">Unit / Currency</th>
+            <th scope="col" class="px-4 py-3 text-right">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          {
+            REGIONAL_TRADE_PULSE_SLOTS.map((slot) => (
+              <tr class="align-top hover:bg-surface-elevated transition-colors">
+                <td class="px-4 py-4 max-w-[34ch]">
+                  <p class="font-medium text-ink">{slot.indicator}</p>
+                  <p class="mt-1 text-xs leading-relaxed text-muted">{slot.questionAnswered}</p>
+                </td>
+                <td class="px-4 py-4 text-ink">{slot.candidateSource}</td>
+                <td class="tabular-data px-4 py-4 text-xs text-muted">{slot.referencePeriod}</td>
+                <td class="tabular-data px-4 py-4 text-xs text-muted">{slot.unitOrCurrency}</td>
+                <td class="px-4 py-4 text-right">
+                  <span class="inline-flex items-center justify-end gap-1.5 text-xs font-medium text-amber">
+                    <span class="inline-block h-1.5 w-1.5 bg-amber" aria-hidden="true" />
+                    <span>Placeholder</span>
+                  </span>
+                  <p class="mt-1 text-xs text-muted">{slot.statusDetail}</p>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4 text-xs text-muted">
+      <p>
+        Candidate statistical sources remain subject to licensing, rate-limit, and attribution review.
+      </p>
+      <a href="/economies" class="font-medium text-signal hover:text-ink transition-colors">
+        View all 13 scoped APAC economy identifiers
+      </a>
+    </div>
+  </div>
+</section>

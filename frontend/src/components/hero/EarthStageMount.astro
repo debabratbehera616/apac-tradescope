@@ -10,7 +10,7 @@ import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
   <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
     <div class="space-y-0.5">
       <p class="text-xs font-medium text-ink">Orbital viewport</p>
-      <p class="text-xs text-muted">{INITIAL_GLOBE_FOCUS.label}</p>
+      <p data-earth-phase-label class="text-xs text-muted">{INITIAL_GLOBE_FOCUS.label}</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -151,6 +151,7 @@ import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
 
 <script>
   import { ParticleEarthScene } from '@/webgl/earth/ParticleEarthScene';
+  import { initEarthScrollCoordinator } from '@/webgl/earth/scrollCoordinator';
   import type { PointerFieldMode } from '@/webgl/earth/types';
 
   declare global {
@@ -166,6 +167,7 @@ import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
     const fallbackReasonEl = document.querySelector<HTMLElement>('[data-earth-fallback-reason]');
     const statusDotEl = document.querySelector<HTMLElement>('[data-earth-status-dot]');
     const statusTextEl = document.querySelector<HTMLElement>('[data-earth-status-text]');
+    const phaseLabelEl = document.querySelector<HTMLElement>('[data-earth-phase-label]');
     const modeButtons = document.querySelectorAll<HTMLButtonElement>('[data-earth-mode]');
     const resetButton = document.querySelector<HTMLButtonElement>('[data-earth-reset]');
 
@@ -260,7 +262,33 @@ import { INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
 
     void scene.init();
 
+    const stageTriggerEl =
+      document.getElementById('observatory-scroll-zone') ?? document.getElementById('earth-stage');
+    const searchSectionEl = document.getElementById('trade-search');
+    const pulseSectionEl = document.getElementById('regional-pulse');
+
+    const destroyScroll = stageTriggerEl
+      ? initEarthScrollCoordinator({
+          scene,
+          stageTriggerEl,
+          searchSectionEl,
+          pulseSectionEl,
+          onPhaseChange: (phase) => {
+            if (phaseLabelEl) phaseLabelEl.textContent = phase;
+          },
+        })
+      : undefined;
+
+    const handleHighlightEconomy = (event: Event) => {
+      const custom = event as CustomEvent<{ m49Code: string | null }>;
+      const code = custom.detail?.m49Code ? Number.parseInt(custom.detail.m49Code, 10) : null;
+      scene.setHighlightCountry(Number.isFinite(code) ? code : null);
+    };
+    window.addEventListener('apac:highlight-economy', handleHighlightEconomy);
+
     return () => {
+      window.removeEventListener('apac:highlight-economy', handleHighlightEconomy);
+      destroyScroll?.();
       scene.dispose();
       delete window.__APAC_EARTH__;
     };

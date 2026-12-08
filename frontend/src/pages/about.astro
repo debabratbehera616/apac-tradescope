@@ -1,0 +1,58 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PlannedPageBanner from '@/components/ui/PlannedPageBanner.astro';
+import { REPOSITORY_URL } from '@/data/navigation';
+---
+
+<BaseLayout
+  title="About — APAC TradeScope"
+  description="Mission, data integrity principles, candidate source register, and dataset provenance for APAC TradeScope."
+>
+  <PlannedPageBanner
+    title="About APAC TradeScope"
+    summary="An open-source observatory making Asia-Pacific merchandise trade relationships, commodity classifications, and logistics context easier to inspect through transparent, source-attributed visual interfaces."
+    stageLabel="Foundation documentation overview"
+  />
+
+  <section class="py-12 md:py-16">
+    <div class="mx-auto max-w-[85rem] px-5 md:px-10 space-y-12">
+      <div class="grid grid-cols-1 gap-8 md:grid-cols-2">
+        <div class="border border-border bg-surface p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-ink">Core data principles</h2>
+          <ul class="space-y-2.5 text-sm leading-relaxed text-muted list-disc pl-5">
+            <li>Trade statistics are periodic rather than real-time and always display reference period and retrieval timestamps.</li>
+            <li>Live vessel or aircraft positions do not independently prove cargo contents, shipment value, or bilateral contracts.</li>
+            <li>Reported statistics, derived metrics, estimates, and placeholder interfaces remain visually and structurally distinct.</li>
+            <li>All external provider licences, attribution rules, and API rate limits are reviewed before integration.</li>
+            <li>API credentials and private datasets are never committed to version control.</li>
+          </ul>
+        </div>
+
+        <div class="border border-border bg-surface p-6 space-y-4">
+          <h2 class="text-lg font-semibold text-ink">Globe geography provenance</h2>
+          <p class="text-sm leading-relaxed text-muted">
+            The interactive 3D particle Earth on the homepage is pre-sampled from
+            <strong class="font-medium text-ink">Natural Earth 1:50m</strong> vector geography
+            (v4.1.0 via <code class="tabular-data text-ink">world-atlas@2.0.2</code>), preserving
+            archipelagic and coastal contours across Japan, Indonesia, the Philippines, Papua New
+            Guinea, and the wider Pacific.
+          </p>
+          <p class="text-sm leading-relaxed text-muted">
+            Source code is released under the MIT License. Review full architecture and data-source
+            registers in the repository documentation.
+          </p>
+          <div>
+            <a
+              href={REPOSITORY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-border-strong bg-ground px-4 py-2 text-sm font-medium text-ink hover:border-signal transition-colors"
+            >
+              Inspect documentation on GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

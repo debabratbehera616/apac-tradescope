@@ -1,7 +1,7 @@
 ---
 import { PRIMARY_NAV_ITEMS } from '@/data/navigation';
 
-const currentPath = Astro.url.pathname;
+const normalizedPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
 ---
 
 <header class="sticky top-0 z-40 border-b border-border bg-ground">
@@ -30,7 +30,7 @@ const currentPath = Astro.url.pathname;
     <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-7">
       {
         PRIMARY_NAV_ITEMS.map((item) => {
-          const isCurrent = !item.external && currentPath === item.href;
+          const isCurrent = !item.external && normalizedPath === item.href;
           return (
             <a
               href={item.href}

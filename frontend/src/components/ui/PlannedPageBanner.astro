@@ -1,0 +1,24 @@
+---
+interface Props {
+  title: string;
+  summary: string;
+  stageLabel: string;
+}
+
+const { title, summary, stageLabel } = Astro.props;
+---
+
+<section class="border-b border-border bg-surface">
+  <div class="mx-auto max-w-[85rem] px-5 py-12 md:px-10 md:py-16">
+    <div class="max-w-[64ch] space-y-4">
+      <p class="inline-flex items-center gap-2.5 text-xs font-medium text-amber">
+        <span class="inline-block h-2 w-2 bg-amber" aria-hidden="true"></span>
+        <span>{stageLabel}</span>
+      </p>
+      <h1 class="text-[clamp(2rem,3.6vw,3.1rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-ink">
+        {title}
+      </h1>
+      <p class="text-sm leading-relaxed text-muted md:text-base">{summary}</p>
+    </div>
+  </div>
+</section>

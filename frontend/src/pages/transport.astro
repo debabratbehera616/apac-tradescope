@@ -1,0 +1,44 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PlannedPageBanner from '@/components/ui/PlannedPageBanner.astro';
+---
+
+<BaseLayout
+  title="Transport — APAC TradeScope"
+  description="Separated transport mode reporting and vessel/aircraft telemetry architecture for APAC TradeScope."
+>
+  <PlannedPageBanner
+    title="Transport Context"
+    summary="APAC TradeScope distinguishes reported transport-mode statistics from vessel (AIS) and aircraft (ADS-B) position feeds. Live vehicle feeds are not integrated yet and remain subject to provider terms and licensing."
+    stageLabel="Planned module: Separated transport & telemetry models"
+  />
+
+  <section class="py-12 md:py-16">
+    <div class="mx-auto max-w-[85rem] px-5 md:px-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+      <article class="border border-border bg-surface p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-semibold text-ink">Reported transport-mode statistics</h2>
+          <span class="tabular-data text-xs text-signal">TradeObservation</span>
+        </div>
+        <p class="text-sm leading-relaxed text-muted">
+          Where official statistical agencies publish trade value and weight broken down by sea,
+          air, rail, or road mode, observations enter the statistical trade pipeline with explicit
+          reporter, period, and classification attribution.
+        </p>
+      </article>
+
+      <article class="border border-border bg-surface p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-semibold text-ink">AIS & ADS-B movement observations</h2>
+          <span class="tabular-data text-xs text-signal">TransportMovementObservation</span>
+        </div>
+        <p class="text-sm leading-relaxed text-muted">
+          Vessel and aircraft position observations describe physical coordinates and timestamps
+          only. The frontend TypeScript contract enforces
+          <code class="tabular-data text-ink">cargoInferenceProhibited: true</code> so position
+          records never fabricate cargo identity, value, or bilateral ownership.
+        </p>
+      </article>
+    </div>
+  </section>
+</BaseLayout>

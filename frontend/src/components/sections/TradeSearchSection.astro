@@ -1,0 +1,270 @@
+---
+import AttributionMeta from '@/components/ui/AttributionMeta.astro';
+import { APAC_ECONOMIES } from '@/data/apacEconomies';
+import { HS_REFERENCE_CHAPTERS } from '@/data/hsClassifications';
+import { PLACEHOLDER_TRADE_OBSERVATIONS } from '@/data/placeholders';
+
+const filterEconomies = APAC_ECONOMIES.filter((eco) =>
+  ['JPN', 'SGP', 'KOR', 'IDN', 'PHL', 'PNG', 'AUS', 'IND'].includes(eco.iso3)
+);
+---
+
+<section id="trade-search" aria-labelledby="trade-search-heading" class="scroll-mt-20 pt-10 border-t border-border">
+  <div class="space-y-6">
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="trade-search-heading" class="text-xl font-semibold tracking-[-0.015em] text-ink md:text-2xl">
+          Interactive trade search
+        </h2>
+        <span class="inline-flex items-center gap-2 text-xs text-amber">
+          <span class="inline-block h-1.5 w-1.5 bg-amber" aria-hidden="true"></span>
+          <span>Schema preview (placeholder slots)</span>
+        </span>
+      </div>
+      <p class="max-w-[54ch] text-sm leading-relaxed text-muted">
+        Filter scoped Asia-Pacific economies and HS 2022 chapters. Selecting an economy highlights its
+        geographic perimeter on the particle globe; statistical values remain unpopulated pending live
+        ingestion.
+      </p>
+    </div>
+
+    <div class="space-y-4 border border-border bg-surface p-4 sm:p-5">
+      <div>
+        <label for="trade-search-input" class="block text-xs font-medium text-ink mb-2">
+          Search economy, ISO code, or HS chapter
+        </label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="trade-search-input"
+            type="search"
+            autocomplete="off"
+            placeholder="Try JPN, Indonesia, HS 85, pharmaceuticals..."
+            class="min-h-11 w-full rounded-[2px] border border-border-strong bg-ground px-3.5 py-2 text-sm text-ink placeholder:text-muted/75"
+          />
+          <button
+            type="button"
+            id="trade-search-clear"
+            class="min-h-11 shrink-0 rounded-[2px] border border-border-strong bg-ground px-4 py-2 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
+          >
+            Clear filter
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <p class="text-xs text-muted">Focus economy on globe and filter slots</p>
+        <div role="group" aria-label="Filter by APAC economy" class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-search-iso="ALL"
+            aria-pressed="true"
+            class="min-h-8 rounded-[2px] border border-signal bg-signal px-2.5 py-1 text-xs font-semibold text-ground transition-colors"
+          >
+            All APAC
+          </button>
+          {
+            filterEconomies.map((eco) => (
+              <button
+                type="button"
+                data-search-iso={eco.iso3}
+                data-search-m49={eco.m49Code}
+                aria-pressed="false"
+                class="min-h-8 rounded-[2px] border border-border bg-ground px-2.5 py-1 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
+              >
+                {eco.name}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="space-y-2 border-t border-border pt-3">
+        <p class="text-xs text-muted">Reference HS 2022 chapters</p>
+        <div role="group" aria-label="Filter by HS chapter" class="flex flex-wrap gap-1.5">
+          {
+            HS_REFERENCE_CHAPTERS.slice(0, 6).map((chapter) => (
+              <button
+                type="button"
+                data-search-hs={chapter.code}
+                aria-pressed="false"
+                class="min-h-8 rounded-[2px] border border-border bg-ground px-2.5 py-1 text-xs text-muted hover:border-signal hover:text-ink transition-colors"
+              >
+                <span class="tabular-data text-signal mr-1">HS {chapter.code}</span>
+                <span>{chapter.label.split(',')[0]}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-3" aria-live="polite">
+      <div class="flex items-center justify-between text-xs text-muted">
+        <span id="trade-search-count">
+          Showing {PLACEHOLDER_TRADE_OBSERVATIONS.length} placeholder schema slots
+        </span>
+        <span class="tabular-data">Value / Qty: null (awaiting API)</span>
+      </div>
+
+      <div id="trade-search-results" class="space-y-3">
+        {
+          PLACEHOLDER_TRADE_OBSERVATIONS.map((obs) => {
+            const searchBlob = [
+              obs.reporter.iso3,
+              obs.reporter.name,
+              obs.partner?.iso3 ?? '',
+              obs.partner?.name ?? '',
+              obs.productClassification.code,
+              `HS ${obs.productClassification.code}`,
+              obs.productClassification.label,
+              obs.flow,
+            ]
+              .join(' ')
+              .toLowerCase();
+
+            return (
+              <article
+                data-trade-slot
+                data-reporter-iso={obs.reporter.iso3}
+                data-partner-iso={obs.partner?.iso3 ?? ''}
+                data-hs-code={obs.productClassification.code}
+                data-search-text={searchBlob}
+                class="border border-border bg-surface p-4 space-y-3"
+              >
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="flex flex-wrap items-baseline gap-2.5">
+                    <span class="tabular-data text-xs font-medium text-signal">
+                      {obs.reporter.iso3} to {obs.partner?.iso3 ?? 'WLD'}
+                    </span>
+                    <h3 class="text-sm font-semibold text-ink">
+                      {obs.reporter.name} to {obs.partner?.name ?? 'World'} ({obs.flow})
+                    </h3>
+                  </div>
+                  <span class="tabular-data text-xs text-muted">
+                    {obs.productClassification.revision} {obs.productClassification.code}
+                  </span>
+                </div>
+
+                <p class="text-xs leading-relaxed text-muted">
+                  {obs.productClassification.label}. Value and physical quantity remain unpopulated
+                  until verified retrieval from {obs.sourceName}.
+                </p>
+
+                <AttributionMeta
+                  sourceName={obs.sourceName}
+                  reportingPeriod={obs.reportingPeriod}
+                  unitOrCurrency={`${obs.currency} / ${obs.unit}`}
+                  isPlaceholder={obs.observationStatus === 'placeholder'}
+                />
+              </article>
+            );
+          })
+        }
+      </div>
+
+      <div
+        id="trade-search-empty"
+        hidden
+        class="border border-border bg-surface p-5 text-sm text-muted space-y-2"
+      >
+        <p class="font-medium text-ink">No placeholder trade slots match that filter.</p>
+        <p class="text-xs">
+          Reset the query or select another Asia-Pacific economy above to inspect schema definitions.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const inputEl = document.getElementById('trade-search-input') as HTMLInputElement | null;
+  const clearBtn = document.getElementById('trade-search-clear');
+  const countEl = document.getElementById('trade-search-count');
+  const emptyEl = document.getElementById('trade-search-empty');
+  const ecoButtons = document.querySelectorAll<HTMLButtonElement>('[data-search-iso]');
+  const hsButtons = document.querySelectorAll<HTMLButtonElement>('[data-search-hs]');
+  const slotEls = document.querySelectorAll<HTMLElement>('[data-trade-slot]');
+
+  let activeIso = 'ALL';
+  let activeHs = '';
+
+  function syncButtonStyles() {
+    ecoButtons.forEach((btn) => {
+      const selected = btn.dataset.searchIso === activeIso;
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      btn.classList.toggle('bg-signal', selected);
+      btn.classList.toggle('border-signal', selected);
+      btn.classList.toggle('text-ground', selected);
+      btn.classList.toggle('font-semibold', selected);
+      btn.classList.toggle('bg-ground', !selected);
+      btn.classList.toggle('border-border', !selected);
+      btn.classList.toggle('text-muted', !selected);
+    });
+
+    hsButtons.forEach((btn) => {
+      const selected = btn.dataset.searchHs === activeHs;
+      btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      btn.classList.toggle('border-signal', selected);
+      btn.classList.toggle('text-ink', selected);
+      btn.classList.toggle('border-border', !selected);
+      btn.classList.toggle('text-muted', !selected);
+    });
+  }
+
+  function applyFilters() {
+    const query = (inputEl?.value || '').trim().toLowerCase();
+    let visible = 0;
+
+    slotEls.forEach((el) => {
+      const rep = el.dataset.reporterIso || '';
+      const part = el.dataset.partnerIso || '';
+      const hs = el.dataset.hsCode || '';
+      const text = el.dataset.searchText || '';
+
+      const matchesIso = activeIso === 'ALL' || rep === activeIso || part === activeIso;
+      const matchesHs = !activeHs || hs === activeHs;
+      const matchesQuery = !query || text.includes(query);
+
+      const show = matchesIso && matchesHs && matchesQuery;
+      el.hidden = !show;
+      if (show) visible++;
+    });
+
+    if (countEl) {
+      countEl.textContent = `Showing ${visible} of ${slotEls.length} placeholder schema slots`;
+    }
+    if (emptyEl) {
+      emptyEl.hidden = visible > 0;
+    }
+  }
+
+  ecoButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeIso = btn.dataset.searchIso || 'ALL';
+      const m49Code = activeIso === 'ALL' ? null : (btn.dataset.searchM49 ?? null);
+      window.dispatchEvent(new CustomEvent('apac:highlight-economy', { detail: { m49Code } }));
+      syncButtonStyles();
+      applyFilters();
+    });
+  });
+
+  hsButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.searchHs || '';
+      activeHs = activeHs === code ? '' : code;
+      syncButtonStyles();
+      applyFilters();
+    });
+  });
+
+  inputEl?.addEventListener('input', applyFilters);
+
+  clearBtn?.addEventListener('click', () => {
+    if (inputEl) inputEl.value = '';
+    activeIso = 'ALL';
+    activeHs = '';
+    window.dispatchEvent(new CustomEvent('apac:highlight-economy', { detail: { m49Code: null } }));
+    syncButtonStyles();
+    applyFilters();
+  });
+</script>

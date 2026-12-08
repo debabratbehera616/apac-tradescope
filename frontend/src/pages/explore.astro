@@ -1,0 +1,61 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PlannedPageBanner from '@/components/ui/PlannedPageBanner.astro';
+---
+
+<BaseLayout
+  title="Trade Observatory — APAC TradeScope"
+  description="Planned MapLibre GL JS geographic trade explorer and analytical layer separation for APAC TradeScope."
+>
+  <PlannedPageBanner
+    title="Trade Observatory"
+    summary="The geographic explorer will pair MapLibre GL JS vector mapping with Django REST API endpoints backed by PostgreSQL/PostGIS. Live interactive trade flows are not active yet during the foundation phase."
+    stageLabel="Planned module: MapLibre GL JS geographic explorer"
+  />
+
+  <section class="py-12 md:py-16">
+    <div class="mx-auto max-w-[85rem] px-5 md:px-10 space-y-10">
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <article class="border border-border bg-surface p-6 space-y-3">
+          <h2 class="text-base font-semibold text-ink">Bilateral trade & commodity layers</h2>
+          <p class="text-sm leading-relaxed text-muted">
+            Visualizes periodic reported exports, imports, and partner rankings by HS classification
+            with explicit currency, unit, and reporting-period attribution.
+          </p>
+        </article>
+
+        <article class="border border-border bg-surface p-6 space-y-3">
+          <h2 class="text-base font-semibold text-ink">Macroeconomic & tariff context</h2>
+          <p class="text-sm leading-relaxed text-muted">
+            Surfaces macroeconomic indicators and tariff context from World Bank and WTO candidate
+            registers alongside bilateral merchandise flows.
+          </p>
+        </article>
+      </div>
+
+      <article class="border border-border bg-surface p-6 space-y-2">
+        <h2 class="text-base font-semibold text-ink">Separated movement observation layer</h2>
+        <p class="max-w-[72ch] text-sm leading-relaxed text-muted">
+          Optional AIS vessel and ADS-B aircraft position overlays will render in an independent
+          layer from trade-value models so vehicle coordinates never imply cargo provenance or
+          specific bilateral transactions.
+        </p>
+      </article>
+
+      <div class="flex flex-wrap items-center gap-3 border-t border-border pt-6">
+        <a
+          href="/#trade-search"
+          class="inline-flex min-h-11 items-center justify-center rounded-[2px] bg-signal px-5 py-2.5 text-sm font-semibold text-ground hover:bg-ink transition-colors"
+        >
+          Return to interactive globe & search
+        </a>
+        <a
+          href="/about"
+          class="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-border-strong bg-surface px-5 py-2.5 text-sm font-medium text-ink hover:border-signal transition-colors"
+        >
+          Review architecture & source principles
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

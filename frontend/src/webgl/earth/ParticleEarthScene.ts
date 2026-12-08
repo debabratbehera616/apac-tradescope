@@ -16,6 +16,7 @@ import type {
   EarthFallbackCallback,
   EarthRecoveryCallback,
   EarthRuntimeStats,
+  EarthScrollState,
   EarthStatusCallback,
   PointerFieldMode,
   QualityPreset,
@@ -46,6 +47,7 @@ export class ParticleEarthScene {
   private renderer: THREE.WebGLRenderer | null = null;
   private scene: THREE.Scene | null = null;
   private camera: THREE.PerspectiveCamera | null = null;
+  private scrollPivotGroup: THREE.Group | null = null;
   private globeGroup: THREE.Group | null = null;
   private earthPoints: THREE.Points | null = null;
   private earthGeometry: THREE.BufferGeometry | null = null;
@@ -74,6 +76,14 @@ export class ParticleEarthScene {
   private frameAccumMs = 0;
   private currentFps = 0;
   private currentAvgFrameMs = 0;
+  private baseCameraZ = 3.46;
+  private scrollState: EarthScrollState = {
+    progress: 0,
+    cameraZOffset: 0,
+    yawOffsetRad: 0,
+    pitchOffsetRad: 0,
+    dispersion: 0,
+  };
 
   private readonly cameraPosLocal = new THREE.Vector3();
   private readonly invGlobeMatrix = new THREE.Matrix4();
@@ -129,11 +139,14 @@ export class ParticleEarthScene {
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 20);
-    this.camera.position.set(0, 0, 3.35);
+    this.camera.position.set(0, 0, this.baseCameraZ);
+
+    this.scrollPivotGroup = new THREE.Group();
+    this.scene.add(this.scrollPivotGroup);
 
     this.globeGroup = new THREE.Group();
     this.orientTowardCoordinates(this.initialLonDeg, this.initialLatDeg);
-    this.scene.add(this.globeGroup);
+    this.scrollPivotGroup.add(this.globeGroup);
     this.interaction?.attachGlobe(this.globeGroup);
 
     // Load pre-baked Natural Earth 50m binary point cloud
@@ -178,6 +191,7 @@ export class ParticleEarthScene {
         uImpulses: { value: impulsePosUniform.slice(0, IMPULSE_SLOTS) },
         uImpulseDirs: { value: impulseDirUniform.slice(0, IMPULSE_SLOTS) },
         uHighlightRegionId: { value: -1.0 },
+        uScrollDispersion: { value: 0.0 },
       },
     });
 
@@ -234,6 +248,30 @@ export class ParticleEarthScene {
     this.earthMaterial.uniforms.uHighlightRegionId!.value =
       m49NumericCode && m49NumericCode > 0 ? m49NumericCode : -1.0;
     this.renderSingleFrame();
+  }
+
+  public setScrollState(next: Partial<EarthScrollState>): void {
+    this.scrollState = { ...this.scrollState, ...next };
+    if (this.scrollPivotGroup) {
+      this.scrollPivotGroup.rotation.set(
+        this.reducedMotion ? 0 : this.scrollState.pitchOffsetRad,
+        this.reducedMotion ? 0 : this.scrollState.yawOffsetRad,
+        0,
+        'YXZ'
+      );
+    }
+    if (this.camera) {
+      this.camera.position.z =
+        this.baseCameraZ + (this.reducedMotion ? 0 : this.scrollState.cameraZOffset);
+    }
+    if (this.earthMaterial) {
+      this.earthMaterial.uniforms.uScrollDispersion!.value = this.reducedMotion
+        ? 0
+        : this.scrollState.dispersion;
+    }
+    if (this.reducedMotion) {
+      this.renderSingleFrame();
+    }
   }
 
   public resetOrientation(): void {
@@ -364,7 +402,9 @@ export class ParticleEarthScene {
 
     this.camera.aspect = aspect;
     // Leave clean breathing room inside viewport frame on both landscape desktop and portrait mobile
-    this.camera.position.z = aspect < 1.0 ? 3.92 : 3.46;
+    this.baseCameraZ = aspect < 1.0 ? 3.92 : 3.46;
+    this.camera.position.z =
+      this.baseCameraZ + (this.reducedMotion ? 0 : this.scrollState.cameraZOffset);
     this.camera.updateProjectionMatrix();
 
     if (this.earthMaterial) {
