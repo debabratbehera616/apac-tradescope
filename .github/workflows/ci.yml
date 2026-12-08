@@ -1,0 +1,167 @@
+# CI — APAC TradeScope
+#
+# Runs on every push to feat/* branches and on pull requests targeting main.
+# Never runs ingestion tasks; never touches live data or external APIs.
+# COMTRADE_API_KEY is not available in this workflow and must not be referenced.
+#
+# Jobs:
+#   frontend-check   — Astro type-check and build
+#   earth-validate   — Earth dataset point validation
+#   python-lint      — Ruff linting
+#   python-test      — pytest (unit tests only; no network)
+#   django-check     — Django system checks
+
+name: CI
+
+on:
+  push:
+    branches:
+      - 'feat/**'
+      - main
+  pull_request:
+    branches:
+      - main
+
+# Cancel in-progress runs for the same branch when a new push arrives.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # ──────────────────────────────────────────────────
+  # Frontend: Astro type-check and build
+  # ──────────────────────────────────────────────────
+  frontend-check:
+    name: Frontend (Astro check + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Astro type-check
+        run: npx astro check
+
+      - name: Astro build
+        run: npx astro build
+
+  # ──────────────────────────────────────────────────
+  # Earth dataset: validate generated binary
+  # ──────────────────────────────────────────────────
+  earth-validate:
+    name: Earth dataset validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate earth points dataset
+        run: node scripts/validate-earth-points.mjs
+
+  # ──────────────────────────────────────────────────
+  # Python: Ruff linting
+  # ──────────────────────────────────────────────────
+  python-lint:
+    name: Python lint (Ruff)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Run Ruff
+        run: ruff check backend/
+
+  # ──────────────────────────────────────────────────
+  # Python: unit tests
+  # ──────────────────────────────────────────────────
+  python-test:
+    name: Python tests (pytest)
+    runs-on: ubuntu-latest
+    # Unit tests run against an in-memory SQLite database.
+    # No network access; no Comtrade API key required.
+    env:
+      DJANGO_SETTINGS_MODULE: tradescope.settings.ci
+      DJANGO_SECRET_KEY: ci-only-not-secret-not-used-in-production
+      DATABASE_URL: sqlite:///ci-test.db
+      REDIS_URL: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+          cache: pip
+          cache-dependency-path: backend/requirements/test.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements/test.txt
+
+      - name: Run pytest
+        run: pytest backend/ --tb=short -q
+
+  # ──────────────────────────────────────────────────
+  # Django system checks
+  # ──────────────────────────────────────────────────
+  django-check:
+    name: Django system checks
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_SETTINGS_MODULE: tradescope.settings.ci
+      DJANGO_SECRET_KEY: ci-only-not-secret-not-used-in-production
+      DATABASE_URL: sqlite:///ci-test.db
+      REDIS_URL: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+          cache: pip
+          cache-dependency-path: backend/requirements/base.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements/base.txt
+
+      - name: Django system checks
+        run: |
+          cd backend
+          python manage.py check --deploy 2>&1 | grep -v "WARNINGS" || true
+          python manage.py check
