@@ -11,19 +11,21 @@ This document specifies the relational data model for the APAC TradeScope backen
 1. [Design principles](#1-design-principles)
 2. [Entity-relationship overview](#2-entity-relationship-overview)
 3. [Table specifications](#3-table-specifications)
-4. [Constraints and indexes](#4-constraints-and-indexes)
+4. [Constraints, indexes, and release queries](#4-constraints-indexes-and-release-queries)
 5. [Decimal precision rationale](#5-decimal-precision-rationale)
 6. [Reporting period format](#6-reporting-period-format)
-7. [Balance is a derived metric](#7-balance-is-a-derived-metric)
-8. [Open questions](#8-open-questions)
+7. [Flow codes and derived balance](#7-flow-codes-and-derived-balance)
+8. [Confirmed architectural decisions & deferred items](#8-confirmed-architectural-decisions--deferred-items)
 
 ---
 
 ## 1. Design principles
 
-**Provenance over convenience.** Every observation stored must carry enough information to reproduce the query that produced it: source, reporter, period, classification, flow, and retrieval timestamp. No field is dropped to save space if it is part of the original record.
+**Provenance over convenience.** Every observation stored must retain full query and lineage provenance: source (`source_id`), immutable dataset release (`dataset_release_id`), product classification (`product_id`, `cl_code`), original-classification flag (`is_original_classification`), exact source flow code (`flow_code`), retrieval timestamp (`retrieved_at`), and ingestion run (`ingestion_run_id`). No field is dropped to save space if it is part of the original record.
 
-**Source fidelity.** The database preserves what the source reported. Transformations — unit conversions, derived metrics, aggregations — happen at query time or in a separate analytics layer, not by modifying stored values.
+**Immutable, append-only releases.** Dataset releases are immutable and append-only. When a source revises a dataset, ingestion creates a new `DatasetRelease` row and inserts the revised observations against that new release rather than overwriting or deleting historical rows. Historical releases remain queryable; API endpoints return the latest `accepted` release by default and support explicit release selection.
+
+**Source fidelity.** The database preserves what the source reported — including original Comtrade flow codes (allowing future source codes without schema migrations) and nullable secondary partner references (`partner2_id`). Transformations — unit conversions, derived metrics, aggregations — happen at query time or in a separate analytics layer, not by modifying stored values.
 
 **No inferred transport.** Trade statistics describe reported flows of goods between statistical territories. They do not imply vessel routes, aircraft movements, or cargo identity. The data model enforces this separation: trade observations live in a completely separate table set from any future transport-observation tables.
 
@@ -41,6 +43,7 @@ Economy (1) ──────────────────────�
 Economy (1) ─────────────────────────── (∞) TradeObservation [as reporter]
 
 TradePartnerReference (1) ────────────── (∞) TradeObservation [as partner]
+TradePartnerReference (1) ────────────── (∞) TradeObservation [as partner2, nullable]
 
 ProductClassification (1) ────────────── (∞) TradeObservation [as product]
 
@@ -48,70 +51,73 @@ DataSource (1) ─────────────────────�
 DataSource (1) ───────────────────────── (∞) IngestionRun
 DataSource (1) ───────────────────────── (∞) TradeObservation
 
-DatasetRelease (1) ───────────────────── (∞) TradeObservation  [optional]
-IngestionRun (1) ─────────────────────── (∞) TradeObservation  [optional]
+DatasetRelease (1) ───────────────────── (∞) TradeObservation [required]
+IngestionRun (1) ─────────────────────── (∞) TradeObservation [required]
 ```
 
 ASCII ERD (simplified):
 
 ```
-┌─────────────────┐        ┌──────────────────────┐
-│    Economy      │        │  TradePartnerReference│
-│─────────────────│        │──────────────────────│
-│ id (PK)         │        │ id (PK)               │
-│ iso3            │        │ comtrade_partner_code │
-│ iso2            │        │ partner_type          │
-│ m49_code        │        │ iso3 (nullable)        │
-│ comtrade_rep_code│        │ name                  │
-│ name            │        │ description            │
-│ subregion       │        └──────────┬────────────┘
-│ is_active       │                   │
-└────────┬────────┘                   │
-         │                            │
-         │         ┌──────────────────┘
-         │         │
-         │    ┌────▼────────────────────────────────────────────────┐
-         │    │                   TradeObservation                   │
-         │    │───────────────────────────────────────────────────── │
-         └────► reporter_id (FK→Economy)                             │
-              │ partner_id  (FK→TradePartnerReference)               │
-              │ product_id  (FK→ProductClassification)               │
-              │ source_id   (FK→DataSource)                          │
-              │ dataset_release_id (FK→DatasetRelease, nullable)     │
-              │ ingestion_run_id   (FK→IngestionRun, nullable)       │
-              │ flow_code, period, freq_code, cl_code, ...           │
-              └──────────────────────────────────────────────────────┘
+┌──────────────────────┐        ┌──────────────────────┐
+│       Economy        │        │ TradePartnerReference│
+│──────────────────────│        │──────────────────────│
+│ id (PK)              │        │ id (PK)              │
+│ iso3                 │        │ comtrade_partner_code│
+│ iso2                 │        │ partner_type         │
+│ m49_code             │        │ iso3 (nullable)      │
+│ comtrade_rep_code    │        │ name                 │
+│ name                 │        │ description          │
+│ subregion            │        └──────────┬───────────┘
+│ centroid (Point 4326)│                   │ (partner_id, partner2_id)
+│ is_active            │                   │
+└────────┬─────────────┘                   │
+         │                                 │
+         │    ┌────────────────────────────▼────────────────────────┐
+         │    │                   TradeObservation                  │
+         │    │─────────────────────────────────────────────────────│
+         └────► reporter_id (FK→Economy, NOT NULL)                  │
+              │ partner_id  (FK→TradePartnerReference, NOT NULL)    │
+              │ partner2_id (FK→TradePartnerReference, NULLABLE)    │
+              │ product_id  (FK→ProductClassification, NOT NULL)    │
+              │ source_id   (FK→DataSource, NOT NULL)               │
+              │ dataset_release_id (FK→DatasetRelease, NOT NULL)    │
+              │ ingestion_run_id   (FK→IngestionRun, NOT NULL)      │
+              │ flow_code, period, freq_code, cl_code,              │
+              │ is_original_classification, retrieved_at, ...       │
+              └─────────────────────────────────────────────────────┘
                             ▲               ▲
          ┌──────────────────┘               └──────────────────┐
-┌────────┴───────────┐              ┌────────────────────────── ┐
-│  ProductClassif.   │              │       DataSource           │
-│────────────────────│              │───────────────────────────│
-│ id (PK)            │              │ id (PK)                    │
-│ system             │              │ name                       │
-│ revision_code      │              │ source_url                 │
-│ revision_label     │              │ provider                   │
-│ cmd_code           │              │ license_name               │
-│ cmd_description    │              │ license_url                │
-│ aggregation_level  │              │ attribution_text           │
-│ is_leaf            │              │ is_active                  │
-└────────────────────┘              │ notes                      │
-                                    └────────────┬───────────────┘
+┌────────┴───────────┐              ┌──────────────────────────┐
+│  ProductClassif.   │              │       DataSource         │
+│────────────────────│              │──────────────────────────│
+│ id (PK)            │              │ id (PK)                  │
+│ system             │              │ name                     │
+│ revision_code      │              │ source_url               │
+│ revision_label     │              │ provider                 │
+│ cmd_code           │              │ license_name             │
+│ cmd_description    │              │ license_url              │
+│ aggregation_level  │              │ attribution_text         │
+│ is_leaf            │              │ is_active                │
+└────────────────────┘              │ notes                    │
+                                    └────────────┬─────────────┘
                                                  │
-                            ┌────────────────────┴──────────────┐
-                 ┌──────────┴──────────┐          ┌─────────────┴──────────┐
-                 │   DatasetRelease    │          │      IngestionRun       │
-                 │─────────────────────│          │────────────────────────│
-                 │ id (PK)             │          │ id (PK)                 │
-                 │ source_id (FK)      │          │ source_id (FK)          │
-                 │ reporter_id (FK)    │          │ reporter_id (FK)        │
-                 │ period              │          │ period                  │
-                 │ type_code           │          │ started_at              │
-                 │ freq_code           │          │ completed_at            │
-                 │ cl_code             │          │ status                  │
-                 │ is_original_class.  │          │ records_fetched         │
-                 │ total_records       │          │ records_stored          │
-                 │ first_released      │          │ error_detail            │
-                 │ last_released       │          └────────────────────────┘
+                            ┌────────────────────┴──────────────────┐
+                 ┌──────────┴──────────┐          ┌─────────────────┴────────┐
+                 │   DatasetRelease    │          │      IngestionRun        │
+                 │─────────────────────│          │──────────────────────────│
+                 │ id (PK)             │          │ id (PK)                  │
+                 │ source_id (FK)      │          │ source_id (FK)           │
+                 │ reporter_id (FK)    │          │ reporter_id (FK)         │
+                 │ period              │          │ period                   │
+                 │ type_code           │          │ started_at               │
+                 │ freq_code           │          │ completed_at             │
+                 │ cl_code             │          │ status                   │
+                 │ is_original_class.  │          │ records_fetched          │
+                 │ release_version     │          │ records_stored           │
+                 │ release_status      │          │ error_detail             │
+                 │ total_records       │          └──────────────────────────┘
+                 │ first_released      │
+                 │ last_released       │
                  │ dataset_checksum    │
                  │ ingested_at         │
                  └─────────────────────┘
@@ -134,11 +140,13 @@ Canonical registry of APAC economies tracked by this application. Populated from
 | `comtrade_reporter_code` | `integer` | UNIQUE NOT NULL | Explicit Comtrade reporter integer; equals M49 for all 13 current economies |
 | `name` | `varchar(100)` | NOT NULL | Standard English short name |
 | `subregion` | `varchar(50)` | NOT NULL | East Asia / Southeast Asia / South Asia / Oceania |
+| `centroid` | `geometry(Point, 4326)` | NULLABLE | PostGIS `PointField(srid=4326)` `[longitude, latitude]` seeded from `apacEconomies.ts` |
 | `is_active` | `boolean` | NOT NULL DEFAULT true | Set false to pause ingestion without deleting rows |
 
 **Notes:**
 - For the 13 current APAC economies, `comtrade_reporter_code` equals the numeric M49 code. Stored as a separate column because they are conceptually distinct fields and may diverge for future economies.
-- The frontend `centroid` and `highlightRegionId` fields are UI concerns and are not stored here. The backend serves data; the frontend manages display.
+- `centroid` uses PostGIS `PointField(srid=4326)` for lightweight spatial queries and map centering. Detailed administrative/coastal polygon boundaries remain in a separate future boundary table so `Economy` stays compact.
+- `highlightRegionId` remains a frontend-only WebGL shader identifier and is not stored in the backend.
 
 ---
 
@@ -221,7 +229,7 @@ Registry of data providers. Each distinct provider and dataset type gets one row
 
 ### 3.5 `DatasetRelease`
 
-One row per distinct published dataset, identified by Comtrade's `datasetCode`. Captures the state of a dataset at first ingestion: total record count, checksum, and publication timestamps. Used to detect when a dataset has been revised and to decide whether to re-ingest.
+Immutable, append-only ledger of published dataset versions. Each distinct publication or source revision creates a new `DatasetRelease` row (never mutating or deleting prior releases). Captures record count, checksum, release status, and publication timestamps so historical observations remain reproducible and queryable.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
@@ -233,13 +241,21 @@ One row per distinct published dataset, identified by Comtrade's `datasetCode`. 
 | `freq_code` | `char(1)` | NOT NULL | `A` = annual, `M` = monthly |
 | `cl_code` | `varchar(5)` | NOT NULL | Classification edition code, e.g. `H6` |
 | `is_original_classification` | `boolean` | NOT NULL | True = as reporter submitted; false = converted by UN |
+| `release_version` | `integer` | NOT NULL DEFAULT 1 | Monotonic version per logical dataset; incremented on revision |
+| `release_status` | `varchar(20)` | NOT NULL DEFAULT `'pending'` | `pending`, `accepted`, `rejected` |
 | `total_records` | `integer` | NULLABLE | From Comtrade `/getDA` |
 | `first_released` | `timestamptz` | NULLABLE | When Comtrade first published this dataset |
 | `last_released` | `timestamptz` | NULLABLE | When Comtrade last revised this dataset |
 | `dataset_checksum` | `bigint` | NULLABLE | Comtrade `datasetChecksum` field; used for revision detection |
-| `ingested_at` | `timestamptz` | NOT NULL | When this application fetched and stored the data |
+| `ingested_at` | `timestamptz` | NOT NULL | When this application created the release record |
 
-**Unique constraint:** `(source_id, reporter_id, period, type_code, freq_code, cl_code, is_original_classification)`
+**Unique constraint:** `(source_id, reporter_id, period, type_code, freq_code, cl_code, is_original_classification, release_version)`
+
+**CHECK constraint:** `release_status IN ('pending', 'accepted', 'rejected')`
+
+**Append-only revision rule:**
+- Before ingestion, compare `/getDA` `last_released` and `dataset_checksum` against the latest `accepted` `DatasetRelease` for that logical dataset.
+- If unchanged, skip re-ingestion. If revised, insert a new `DatasetRelease` with `release_version = previous + 1` (`release_status = 'pending'`), load the new observations against the new `dataset_release_id`, and promote `release_status = 'accepted'` only after validation passes. Prior releases remain immutable and queryable.
 
 ---
 
@@ -264,18 +280,19 @@ Audit log for every data-fetch operation. Exists independently of `DatasetReleas
 
 ### 3.7 `TradeObservation`
 
-The primary fact table. Each row represents a single trade statistical observation as reported by or attributed to a Comtrade reporter. This is the central table that all API endpoints query.
+The primary fact table. Each row represents a single trade statistical observation as reported by or attributed to a source reporter within a specific `DatasetRelease`. This is the central table that all trade API endpoints query.
 
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | `biginteger` | PK, auto | BigInt because row counts will be large |
 | `reporter_id` | `integer` | FK→Economy NOT NULL | The reporting economy |
-| `partner_id` | `integer` | FK→TradePartnerReference NOT NULL | The trade partner (may be code 0=World) |
+| `partner_id` | `integer` | FK→TradePartnerReference NOT NULL | Primary trade partner (may be code `0`=World) |
+| `partner2_id` | `integer` | FK→TradePartnerReference NULLABLE | Second partner / consignment (`partner2Code`), nullable when not reported/applicable |
 | `product_id` | `integer` | FK→ProductClassification NOT NULL | |
 | `source_id` | `integer` | FK→DataSource NOT NULL | |
-| `dataset_release_id` | `integer` | FK→DatasetRelease NULLABLE | Link to the specific published dataset version |
-| `ingestion_run_id` | `integer` | FK→IngestionRun NULLABLE | Link to the ingestion job that wrote this row |
-| `flow_code` | `varchar(5)` | NOT NULL | `M`, `X`, `RX`, `RM` only — see balance constraint below |
+| `dataset_release_id` | `integer` | FK→DatasetRelease NOT NULL | Required link to immutable published dataset version |
+| `ingestion_run_id` | `integer` | FK→IngestionRun NOT NULL | Required link to the ingestion job that wrote this row |
+| `flow_code` | `varchar(10)` | NOT NULL | Preserves original source flow code (`M`, `X`, `RX`, `RM`, and future source codes); `balance` prohibited |
 | `period` | `varchar(10)` | NOT NULL | `YYYY` or `YYYYMM` |
 | `freq_code` | `char(1)` | NOT NULL | `A` or `M` |
 | `type_code` | `char(1)` | NOT NULL | `C` or `S` |
@@ -300,37 +317,51 @@ The primary fact table. Each row represents a single trade statistical observati
 | `retrieved_at` | `timestamptz` | NOT NULL | When this application fetched the record |
 | `notes` | `text` | NULLABLE | Any ingestion-time annotations |
 
-**CHECK constraint:** `flow_code IN ('M', 'X', 'RX', 'RM')` — `balance` is prohibited at the storage layer.
+**CHECK constraint:** `BTRIM(flow_code) <> '' AND LOWER(BTRIM(flow_code)) <> 'balance'` — `balance` (regardless of case or surrounding whitespace) and blank values are prohibited at the storage layer while allowing valid source flow codes (present and future) to be preserved verbatim.
 
-**Unique constraint:** `(reporter_id, partner_id, product_id, flow_code, period, freq_code, cl_code, is_original_classification, source_id)`
+**Release-aware unique constraint (PostgreSQL 15+ `UNIQUE NULLS NOT DISTINCT`):**
+`(dataset_release_id, reporter_id, partner_id, partner2_id, product_id, flow_code, period, freq_code, cl_code, is_original_classification, source_id)`
 
-This uniqueness definition matches one logical observation and prevents duplicate ingestion. It does not prevent storing both original and converted classifications for the same trade flow.
+This uniqueness definition:
+1. Prevents duplicate rows within a single `DatasetRelease` (using `NULLS NOT DISTINCT` so `partner2_id IS NULL` rows are still deduplicated within the release).
+2. Allows revised datasets to append a new `DatasetRelease` without overwriting or deleting historical observations.
+3. Permits storing both original and converted classifications for the same trade flow.
 
 ---
 
-## 4. Constraints and indexes
+## 4. Constraints, indexes, and release queries
 
 ### Primary-key strategy
 
-- `Economy`, `TradePartnerReference`, `ProductClassification`, `DataSource`, `DatasetRelease`, `IngestionRun`: integer surrogate PKs (auto-increment). These are reference tables with bounded row counts.
-- `TradeObservation`: biginteger surrogate PK. Expected row count is tens of millions once multiple reporters and periods are ingested.
+- `Economy`, `TradePartnerReference`, `ProductClassification`, `DataSource`, `DatasetRelease`, `IngestionRun`: integer surrogate PKs (auto-increment). These are reference/control tables with bounded row counts.
+- `TradeObservation`: biginteger surrogate PK. Expected row count grows over time as multiple reporters, periods, and historical releases accumulate.
 
 ### Recommended indexes on `TradeObservation`
 
 | Index | Columns | Rationale |
 |---|---|---|
-| `idx_obs_reporter_period` | `reporter_id, period` | Explorer filtering by economy and year |
+| `idx_obs_release_reporter_period` | `dataset_release_id, reporter_id, period` | Default release-scoped explorer filtering |
+| `idx_obs_reporter_period` | `reporter_id, period` | Economy and year queries across releases |
 | `idx_obs_product` | `product_id` | Commodity Explorer queries |
 | `idx_obs_reporter_partner` | `reporter_id, partner_id` | Bilateral trade views |
+| `idx_obs_partner2` | `partner2_id` | Consignment / second-partner lookups (partial `WHERE partner2_id IS NOT NULL`) |
 | `idx_obs_flow_period` | `flow_code, period` | Aggregated flow queries |
 | `idx_obs_ingestion_run` | `ingestion_run_id` | Ingestion audit queries |
-| `idx_obs_dataset_release` | `dataset_release_id` | Revision tracking |
 
-Consider partial indexes (e.g. `WHERE flow_code IN ('M','X')`) once query patterns are known.
+### Recommended indexes on `DatasetRelease`
+
+| Index | Columns | Rationale |
+|---|---|---|
+| `idx_release_lookup_accepted` | `source_id, reporter_id, period, type_code, freq_code, cl_code, is_original_classification, release_version DESC` (`WHERE release_status = 'accepted'`) | Fast resolution of the latest accepted release |
+
+### Default API release selection
+
+- **Default queries:** Unless a caller specifies a release, API endpoints resolve the **latest `accepted` `DatasetRelease`** (highest `release_version` with `release_status = 'accepted'`) per logical dataset key `(source_id, reporter_id, period, type_code, freq_code, cl_code, is_original_classification)`.
+- **Explicit historical queries:** API endpoints must accept an explicit release selector (e.g. `?release_id=<id>` or `?dataset_release=<id>`) so analysts can inspect historical or superseded releases directly. Every API response includes the resolved `dataset_release_id` and release metadata.
 
 ### Foreign-key `ON DELETE` policy
 
-- All FKs are `ON DELETE RESTRICT` by default. Data integrity is maintained manually during ingestion: an ingestion run that fails mid-way leaves partial data visible (marked via `IngestionRun.status = 'partial'`) and can be retried or cleaned up explicitly.
+- All FKs are `ON DELETE RESTRICT` by default. Data integrity is maintained via append-only releases: a failed ingestion run leaves its partial rows attached to a `pending`/`rejected` `DatasetRelease` (never promoted to `accepted`), so default API queries never expose incomplete data.
 
 ---
 
@@ -358,11 +389,19 @@ The separate `ref_period_id` column stores Comtrade's integer `refPeriodId` (e.g
 
 ---
 
-## 7. Balance is a derived metric
+## 7. Flow codes and derived balance
 
-The frontend `TradeFlow` type includes `'balance'`. This exists so the UI can display trade balance figures. The backend enforces that `balance` is never stored as a raw `flow_code`:
+### Preserving source flow codes vs. API exposure
 
-1. The `TradeObservation.flow_code` CHECK constraint prohibits any value outside `{M, X, RX, RM}`.
+1. **Storage layer:** `TradeObservation.flow_code` preserves the exact flow code reported by the source (allowing future Comtrade source codes such as `MIP`, `XIP`, `MOP`, `XOP`, `DX`, `FM` to be ingested without database schema migrations).
+2. **Prohibition of `balance`:** The `TradeObservation` CHECK constraint forbids blank values and `balance` (`BTRIM(flow_code) <> '' AND LOWER(BTRIM(flow_code)) <> 'balance'`).
+3. **Initial API exposure:** Public API endpoints initially expose only **`M` (import), `X` (export), `RX` (re-export), and `RM` (re-import)**, matching the frontend `TradeFlow` contract. Additional stored source codes remain filtered at the API layer until explicitly supported in the frontend.
+
+### Balance is a derived metric
+
+The frontend `TradeFlow` type includes `'balance'` so the UI can display trade balance figures. The backend enforces that `balance` is never stored as a raw `flow_code`:
+
+1. The `TradeObservation.flow_code` CHECK constraint prohibits `balance` at the storage layer.
 2. API serialisers that return a `flow: 'balance'` observation must calculate it as `exports − imports` at query time and set `observation_status = 'derived'`.
 3. No ingestion task may write a row with `flow_code = 'balance'` or any equivalent.
 
@@ -370,13 +409,24 @@ Rationale: balance is not a source-reported flow. UN Comtrade has no balance flo
 
 ---
 
-## 8. Open questions
+## 8. Confirmed architectural decisions & deferred items
 
-| # | Question | Impact |
+### Confirmed Milestone 2A decisions
+
+| # | Decision | Resolution |
 |---|---|---|
-| 1 | Should extended flow codes (`MIP`, `XIP`, etc.) be stored? They are available in Comtrade but not in the current frontend `TradeFlow` enum. | Schema extension needed if yes; frontend contract change required |
-| 2 | Will tariffline (6-digit) data be ingested, or only aggregated commodity data at chapter/heading level? | Tariffline data volumes are ~100× larger; storage and index strategy differ significantly |
-| 3 | Comtrade `partner2Code` (second partner/consignment) — should this be stored? | Adds another FK to `TradePartnerReference`; needed for some re-export analyses |
-| 4 | Should `grossWgt` (gross weight) be stored alongside `netWgt`? Only available in tariffline data. | Adds one column; decision deferred to tariffline scope decision |
-| 5 | PostGIS geometry for `Economy` — a centroid point column (`geometry(Point, 4326)`) would enable spatial queries. Store here, or only in a separate `EconomyGeography` table? | Spatial queries will require PostGIS; MVP can defer |
-| 6 | How should revised datasets be handled? Options: (a) overwrite rows, (b) append with new `dataset_release_id`, (c) soft-delete and re-insert. | Affects reproducibility guarantees; decision needed before first ingestion run |
+| 1 | Revised dataset handling | Immutable, append-only `DatasetRelease` rows (`release_version`, `release_status`); release-aware observation uniqueness; API defaults to latest `accepted` release and supports explicit release selection. |
+| 2 | Flow codes | Preserve original Comtrade flow codes in `TradeObservation` (allowing future source codes); prohibit `balance` at storage layer; initially expose `M`, `X`, `RX`, `RM` in API responses. |
+| 3 | `partner2Code` storage | Add nullable `partner2_id` FK referencing `TradePartnerReference` on `TradeObservation`. |
+| 4 | PostGIS geometry on `Economy` | Store `centroid` as PostGIS `PointField(srid=4326)` on `Economy`; detailed polygon boundaries remain in a separate table. |
+| 5 | Pilot HS granularity | Confirm chapter-level (2-digit) HS data for pilot; defer HS-6 tariffline ingestion to post-pilot. |
+| 6 | Comtrade API tier | Start on UN Comtrade free tier (500 calls/day, 1 call/sec); upgrade only when measured usage justifies it. |
+| 7 | Observation provenance | Every `TradeObservation` retains `source_id`, `dataset_release_id`, `product_id`, `cl_code`, `is_original_classification`, `flow_code`, `retrieved_at`, and `ingestion_run_id` (`NOT NULL`). |
+
+### Deferred items (post-pilot)
+
+| # | Item | Target phase | Notes |
+|---|---|---|---|
+| 1 | HS-6 tariffline ingestion & `grossWgt` | Post-pilot | Deferred until chapter-level pilot is validated; tariffline adds ~100× row volume and `grossWgt` support. |
+| 2 | Detailed economy polygon boundaries | Post-pilot / MapLibre layers | Stored in a separate boundary table referencing `Economy`, keeping `Economy` lightweight. |
+| 3 | Exposing extended Comtrade flows (`MIP`, `XIP`, etc.) in UI/API | Post-pilot | Storage already preserves them if ingested; API/frontend exposure deferred until UI taxonomy supports them. |

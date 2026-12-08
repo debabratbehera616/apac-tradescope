@@ -1,15 +1,16 @@
 # CI — APAC TradeScope
 #
-# Runs on every push to feat/* branches and on pull requests targeting main.
+# Runs on every push to feat/** or main and on pull requests targeting main.
 # Never runs ingestion tasks; never touches live data or external APIs.
 # COMTRADE_API_KEY is not available in this workflow and must not be referenced.
 #
 # Jobs:
-#   frontend-check   — Astro type-check and build
-#   earth-validate   — Earth dataset point validation
-#   python-lint      — Ruff linting
-#   python-test      — pytest (unit tests only; no network)
-#   django-check     — Django system checks
+#   frontend-check     — Astro type-check and static build (active now)
+#   earth-validate     — Earth dataset point validation (active now)
+#   backend-presence   — Checks whether Milestone 2B backend scaffold exists
+#   python-lint        — Ruff linting (runs when backend-presence.outputs.ready == 'true')
+#   python-test        — pytest unit tests (runs when backend-presence.outputs.ready == 'true')
+#   django-check       — Django system checks (runs when backend-presence.outputs.ready == 'true')
 
 name: CI
 
@@ -35,6 +36,8 @@ jobs:
   frontend-check:
     name: Frontend (Astro check + build)
     runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
     defaults:
       run:
         working-directory: frontend
@@ -53,10 +56,10 @@ jobs:
         run: npm ci
 
       - name: Astro type-check
-        run: npx astro check
+        run: npm run check
 
       - name: Astro build
-        run: npx astro build
+        run: npm run build
 
   # ──────────────────────────────────────────────────
   # Earth dataset: validate generated binary
@@ -82,14 +85,40 @@ jobs:
         run: npm ci
 
       - name: Validate earth points dataset
-        run: node scripts/validate-earth-points.mjs
+        run: npm run earth:validate
 
   # ──────────────────────────────────────────────────
-  # Python: Ruff linting
+  # Backend presence gate (Milestone 2B+ once backend/ exists)
+  # ──────────────────────────────────────────────────
+  backend-presence:
+    name: Check backend scaffold presence
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required backend files
+        id: check
+        run: |
+          if [ -f backend/.python-version ] \
+            && [ -f backend/manage.py ] \
+            && [ -f backend/requirements/base.txt ] \
+            && [ -f backend/requirements/test.txt ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ──────────────────────────────────────────────────
+  # Python: Ruff linting (Milestone 2B+ once backend/ exists)
   # ──────────────────────────────────────────────────
   python-lint:
     name: Python lint (Ruff)
     runs-on: ubuntu-latest
+    needs: backend-presence
+    if: needs.backend-presence.outputs.ready == 'true'
 
     steps:
       - uses: actions/checkout@v4
@@ -106,17 +135,20 @@ jobs:
         run: ruff check backend/
 
   # ──────────────────────────────────────────────────
-  # Python: unit tests
+  # Python: unit tests (Milestone 2B+ once backend/ exists)
   # ──────────────────────────────────────────────────
   python-test:
     name: Python tests (pytest)
     runs-on: ubuntu-latest
-    # Unit tests run against an in-memory SQLite database.
+    needs: backend-presence
+    if: needs.backend-presence.outputs.ready == 'true'
+    # Unit tests run against an in-memory SQLite database (integration tests move to
+    # PostgreSQL 15+ with PostGIS in Milestone 2B).
     # No network access; no Comtrade API key required.
     env:
       DJANGO_SETTINGS_MODULE: tradescope.settings.ci
       DJANGO_SECRET_KEY: ci-only-not-secret-not-used-in-production
-      DATABASE_URL: sqlite:///ci-test.db
+      DATABASE_URL: sqlite:///:memory:
       REDIS_URL: ""
 
     steps:
@@ -136,15 +168,17 @@ jobs:
         run: pytest backend/ --tb=short -q
 
   # ──────────────────────────────────────────────────
-  # Django system checks
+  # Django system checks (Milestone 2B+ once backend/ exists)
   # ──────────────────────────────────────────────────
   django-check:
     name: Django system checks
     runs-on: ubuntu-latest
+    needs: backend-presence
+    if: needs.backend-presence.outputs.ready == 'true'
     env:
       DJANGO_SETTINGS_MODULE: tradescope.settings.ci
       DJANGO_SECRET_KEY: ci-only-not-secret-not-used-in-production
-      DATABASE_URL: sqlite:///ci-test.db
+      DATABASE_URL: sqlite:///:memory:
       REDIS_URL: ""
 
     steps:
@@ -161,7 +195,7 @@ jobs:
         run: pip install -r backend/requirements/base.txt
 
       - name: Django system checks
+        working-directory: backend
         run: |
-          cd backend
-          python manage.py check --deploy 2>&1 | grep -v "WARNINGS" || true
           python manage.py check
+          python manage.py check --deploy --fail-level ERROR

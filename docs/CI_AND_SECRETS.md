@@ -6,17 +6,18 @@
 
 ## CI pipeline
 
-The CI pipeline runs on every push to `feat/**` branches and on pull requests targeting `main`. All jobs run in parallel except where explicit dependencies exist.
+The CI pipeline runs on every push to `feat/**` and `main`, and on pull requests targeting `main`. All jobs run in parallel where prerequisites are met.
 
-| Job | Trigger | What it checks |
+| Job | Trigger / Gate | What it checks |
 |---|---|---|
-| `frontend-check` | All pushes | `astro check` (TypeScript type correctness) + `astro build` (output builds without error) |
-| `earth-validate` | All pushes | `validate-earth-points.mjs` (earth dataset binary integrity) |
-| `python-lint` | All pushes | Ruff checks all Python in `backend/` |
-| `python-test` | All pushes | pytest against SQLite in-memory database; no network; no API keys |
-| `django-check` | All pushes | `python manage.py check` (Django configuration and model checks) |
+| `frontend-check` | Always active | `npm run check` (`astro check`) + `npm run build` (`astro build`) |
+| `earth-validate` | Always active | `npm run earth:validate` (`validate-earth-points.mjs`) |
+| `backend-presence` | Always active | Checks whether `backend/.python-version`, `backend/manage.py`, `backend/requirements/base.txt`, and `backend/requirements/test.txt` exist and exposes `outputs.ready` |
+| `python-lint` | `needs.backend-presence.outputs.ready == 'true'` | Ruff checks all Python in `backend/` |
+| `python-test` | `needs.backend-presence.outputs.ready == 'true'` | pytest against in-memory SQLite (`sqlite:///:memory:`); no network; no API keys (integration tests move to PostgreSQL 15+ with PostGIS in Milestone 2B) |
+| `django-check` | `needs.backend-presence.outputs.ready == 'true'` | `python manage.py check` and `python manage.py check --deploy --fail-level ERROR` |
 
-No CI job calls external APIs. No CI job requires or uses `COMTRADE_API_KEY`.
+No CI job calls external APIs. No CI job requires or uses `COMTRADE_API_KEY`. The `backend-presence` gate keeps Python/Django jobs skipped until Milestone 2B adds the backend scaffold, Python version pin, and requirement files; no errors are masked (`|| true` is not used).
 
 ---
 
@@ -67,10 +68,10 @@ In production, inject all required variables as environment variables from your 
 ## Node.js and Python version pinning
 
 The CI workflow reads versions from:
-- `frontend/.node-version` — Node.js version for the frontend jobs
-- `backend/.python-version` — Python version for the backend jobs
+- `frontend/.node-version` — Node.js version for the frontend jobs (`24.19.0`, present now)
+- `backend/.python-version` — Python version for the backend jobs (to be created during Milestone 2B when the backend is scaffolded, which also enables the gated backend CI jobs)
 
-Both files must be created during Milestone 2B when the backend is scaffolded. They pin the exact version used so CI and local environments match.
+Both files pin the exact version used so CI and local environments match.
 
 ---
 

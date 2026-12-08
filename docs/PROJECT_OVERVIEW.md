@@ -31,7 +31,7 @@ Make Asia-Pacific trade relationships and logistics context easier to understand
 
 | Milestone | Status | Description |
 |---|---|---|
-| 1 — Frontend Foundation | ✅ Complete | Astro shell, particle-globe, MapLibre explorer, type contracts, 13-economy registry, 8 HS chapters |
+| 1 — Frontend Foundation | ✅ Complete | Astro shell, particle-globe, `/explore` module scaffold, type contracts, 13-economy registry, 8 HS chapters |
 | 2A — Data Foundation | 🔄 In progress | UN Comtrade validation, relational data model, Django architecture, documentation |
 | 2B — Backend Implementation | 📋 Planned | Django project scaffold, database migrations, ingestion pipeline |
 | 3 — Live Data | 📋 Planned | Pilot ingestion: Japan, Australia, Singapore × 2021–2022 × HS chapters |
@@ -67,7 +67,7 @@ This scope was chosen because:
 - They span three different subregions (East Asia, Oceania, Southeast Asia).
 - Singapore's significant re-export flows will exercise re-export handling in a subsequent increment.
 - The 8 chapters match the existing frontend `hsClassifications.ts` reference data.
-- The expected call count (~102) fits within the free-tier API budget.
+- The expected call count (~102) fits within the free-tier API budget (start on free tier; upgrade only when measured usage justifies it).
 
 Expand coverage only after the ingestion pipeline, data quality checks, and API endpoints are validated against this pilot.
 
@@ -75,18 +75,18 @@ Expand coverage only after the ingestion pipeline, data quality checks, and API 
 
 ## CI and secret management
 
-GitHub Actions runs on every pull request to `feat/*` and `main`:
+GitHub Actions runs on pushes to `feat/**` and `main`, and on pull requests targeting `main` (see `docs/CI_AND_SECRETS.md` and `.github/workflows/ci.yml`):
 
-| Check | Scope |
-|---|---|
-| `astro check` | Frontend type correctness |
-| `astro build` | Frontend build succeeds |
-| Earth dataset validation | `frontend/scripts/validate-earth-points.mjs` |
-| `ruff check` | Python linting |
-| `pytest` | Python unit tests |
-| `python manage.py check --deploy` | Django system checks |
+| Check | Scope | Status |
+|---|---|---|
+| `npm run check` | Frontend type correctness (`astro check`) | Active (`frontend/.node-version`) |
+| `npm run build` | Frontend static build (`astro build`) | Active (`frontend/.node-version`) |
+| `npm run earth:validate` | `frontend/scripts/validate-earth-points.mjs` | Active (`frontend/.node-version`) |
+| `ruff check backend/` | Python linting | Gated until Milestone 2B backend scaffold |
+| `pytest backend/` | Python unit tests (`sqlite:///:memory:`; integration tests move to PostgreSQL 15+ / PostGIS in 2B) | Gated until Milestone 2B backend scaffold |
+| `python manage.py check` | Django system checks (`--fail-level ERROR` on `--deploy`) | Gated until Milestone 2B backend scaffold |
 
-`COMTRADE_API_KEY` is stored as a GitHub Actions repository secret and injected into ingestion jobs only. It is never logged, echoed, or included in build artifacts.
+`COMTRADE_API_KEY` is stored as a GitHub Actions repository secret and injected into ingestion jobs only. It is never referenced in `ci.yml`, logged, echoed, or included in build artifacts.
 
 ---
 
@@ -96,8 +96,9 @@ GitHub Actions runs on every pull request to `feat/*` and `main`:
 apac-tradescope/
 ├── docs/
 │   ├── ARCHITECTURE.md
-│   ├── BACKEND_DATA_MODEL.md     ← new, Milestone 2A
-│   ├── COMTRADE_FIELD_MAPPING.md ← new, Milestone 2A
+│   ├── BACKEND_DATA_MODEL.md     ← Milestone 2A
+│   ├── CI_AND_SECRETS.md         ← Milestone 2A
+│   ├── COMTRADE_FIELD_MAPPING.md ← Milestone 2A
 │   ├── DATA_SOURCES.md
 │   ├── PROJECT_OVERVIEW.md
 │   └── UI_UX_GUIDELINES.md

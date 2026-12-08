@@ -110,12 +110,12 @@ Fields from the standard trade data response (`/preview/C/A/HS` or authenticated
 | `reporterCode` | integer | `reporter_id` → Economy lookup | Used to look up `Economy.comtrade_reporter_code` |
 | `reporterISO` | string | Not stored | Derivable via Economy FK |
 | `reporterDesc` | string | Not stored | May be null in response |
-| `flowCode` | string | `flow_code` | `M`, `X`, `RX`, `RM` only — see flow constraint |
+| `flowCode` | string | `flow_code` | Original source code preserved (`M`, `X`, `RX`, `RM`, etc.); `balance` prohibited; API initially exposes `M`, `X`, `RX`, `RM` |
 | `flowDesc` | string | Not stored | May be null |
 | `partnerCode` | integer | `partner_id` → TradePartnerReference lookup | `0` = World |
 | `partnerISO` | string | Not stored | May be null; not reliable for non-ISO partners |
 | `partnerDesc` | string | Not stored | May be null |
-| `partner2Code` | integer | Not stored (MVP) | Second partner/consignment; store if tariffline scope is confirmed |
+| `partner2Code` | integer | `partner2_id` → TradePartnerReference lookup (nullable) | Second partner/consignment; `null` when absent or not applicable |
 | `classificationCode` | string | `cl_code` | Actual classification of this record (e.g. `H6`) |
 | `classificationSearchCode` | string | Not stored | The search parameter used (e.g. `HS`); redundant with `cl_code` |
 | `isOriginalClassification` | boolean | `is_original_classification` | True = as reporter submitted |
@@ -140,6 +140,8 @@ Fields from the standard trade data response (`/preview/C/A/HS` or authenticated
 | `fobvalue` | float | `fob_value_usd` | USD; standard for exports; may be 0 for some reporters |
 | `primaryValue` | float | `primary_value_usd` | Always USD; the main trade value field |
 
+**Non-response provenance columns:** Every `TradeObservation` row also stores required (`NOT NULL`) application provenance fields alongside the API payload: `source_id`, `dataset_release_id`, `ingestion_run_id`, and `retrieved_at`.
+
 ### Fields not stored
 
 | Field | Reason |
@@ -151,8 +153,7 @@ Fields from the standard trade data response (`/preview/C/A/HS` or authenticated
 | `cmdDesc` | Stored in `ProductClassification.cmd_description` |
 | `motDesc` | Derivable from `mot_code` lookup |
 | `altQtyUnitAbbr` | Low-priority; defer to tariffline scope |
-| `grossWgt` | Tariffline only; deferred |
-| `partner2Code` | Deferred to tariffline scope |
+| `grossWgt` | Tariffline only; HS-6 tariffline ingestion deferred |
 | `mosCode` | Services only; out of scope for HS merchandise |
 | `refYear`, `refMonth` | Derivable from `period` |
 
@@ -168,18 +169,18 @@ Fields from the standard trade data response (`/preview/C/A/HS` or authenticated
 | `X` | Export | `X` | `export` |
 | `RX` | Re-export | `RX` | `re_export` |
 | `RM` | Re-import | `RM` | `re_import` |
-| `MIP` | Import in-progress | Not stored (MVP) | Not in frontend enum |
-| `XIP` | Export in-progress | Not stored (MVP) | Not in frontend enum |
-| `MOP` | Import out-process | Not stored (MVP) | Not in frontend enum |
-| `XOP` | Export out-process | Not stored (MVP) | Not in frontend enum |
-| `MIF` | Import inward freight | Not stored (MVP) | Not in frontend enum |
-| `XIF` | Export inward freight | Not stored (MVP) | Not in frontend enum |
-| `DX` | Domestic export | Not stored (MVP) | Not in frontend enum |
-| `FM` | Foreign merchandise | Not stored (MVP) | Not in frontend enum |
+| `MIP` | Import in-progress | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `XIP` | Export in-progress | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `MOP` | Import out-process | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `XOP` | Export out-process | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `MIF` | Import inward freight | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `XIF` | Export inward freight | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `DX` | Domestic export | Preserved if ingested | Not exposed in initial API / frontend enum |
+| `FM` | Foreign merchandise | Preserved if ingested | Not exposed in initial API / frontend enum |
 
-**`balance` does not exist as a Comtrade flow code.** The frontend `TradeFlow.balance` is a derived display value only. See `BACKEND_DATA_MODEL.md` Section 7.
+**`balance` does not exist as a Comtrade flow code.** `balance` is prohibited at the storage layer, and the frontend `TradeFlow.balance` is a derived display value only. See `BACKEND_DATA_MODEL.md` Section 7.
 
-For the initial pilot, ingest `M` and `X` only. `RX` and `RM` are relevant for Singapore (a major re-export hub) and should be added in a subsequent scope increment.
+Storage preserves original source flow codes and permits future source codes without schema migrations. The API initially exposes **`M`, `X`, `RX`, and `RM`**. For the initial pilot, ingest `M` and `X` first, then enable `RX` and `RM` (relevant for Singapore and regional re-export hubs) within that initial API exposure set.
 
 ---
 
@@ -298,7 +299,7 @@ A pilot scope should be narrow enough to complete within a week of ingestion wor
 | **Periods** | 2021, 2022 | Recent, likely available as published final datasets in HS 2022 |
 | **Classification** | `clCode=H6` (HS 2022), `isOriginalClassification=true` | Most recent revision; "as reported" data for maximum fidelity |
 | **Flow codes** | `M` and `X` | Core import/export; avoids re-export complexity for first pilot |
-| **Commodity level** | 2-digit HS chapters only (`cmdCode=84,85,27,87,39,72,30,90`) | Matches the 8 frontend `HS_REFERENCE_CHAPTERS`; low record count per chapter |
+| **Commodity level** | Confirmed: 2-digit HS chapters only (`cmdCode=84,85,27,87,39,72,30,90`) | Matches the 8 frontend `HS_REFERENCE_CHAPTERS`; HS-6 tariffline ingestion deferred |
 | **Partner** | `partnerCode=0` (World aggregate) | Keeps row count bounded; bilateral breakdown is a subsequent increment |
 | **Frequency** | Annual (`freqCode=A`) | Smaller datasets; standard availability |
 
@@ -346,7 +347,7 @@ A 5-year, 8-chapter, 13-reporter ingestion requires ~1,066 calls. At 500/day thi
 - Build a call counter and sleep mechanism respecting the 1-call/second rate limit.
 - Build retry logic with exponential back-off for transient 429 and 503 responses.
 - Store the last successful `period + reporter + chapter` position so a failed run can resume without re-fetching completed batches.
-- Consider upgrading to Premium Individual (5,000 calls/day) before attempting a full historical backfill.
+- **Tier policy:** Start on the UN Comtrade free tier (500 calls/day, 1 call/sec). Upgrade to a paid tier only when measured usage justifies it.
 
 ---
 
@@ -369,7 +370,7 @@ The `DataSource.attribution_text` column stores the required attribution string.
 | Limitation | Detail |
 |---|---|
 | **500-record preview cap** | The public API (no key) returns at most 500 records. Schema validation only; not suitable for production ingestion. |
-| **Free tier annual cost** | At 500 calls/day a full 10-year, 13-reporter, bilateral HS-6 ingestion is not practical on the free tier. Budget for Premium Individual if needed. |
+| **Free tier capacity** | At 500 calls/day a full multi-year, 13-reporter, bilateral HS-6 ingestion exceeds daily free-tier limits. Pilot stays on the free tier; upgrade only when measured usage justifies it. |
 | **Reporter gaps** | Some economies (PNG, Philippines, Vietnam pre-2015) may not have submitted data for recent periods. The `/getDA` check is mandatory before each ingestion. |
 | **Classification conversion** | When `isOriginalClassification=false`, Comtrade has converted the reporter's original classification to the queried edition. Conversion is approximate; not all codes map 1:1 across editions. |
 | **Valuation exceptions** | A small number of reporters use non-standard CIF/FOB conventions. Always check `/getMetadata` before treating `cifvalue` and `fobvalue` as definitive. |

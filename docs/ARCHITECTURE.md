@@ -40,9 +40,9 @@ backend/
 
 | App | Models | Responsibilities |
 |---|---|---|
-| `economies` | `Economy` | Registry of APAC economies; seeded from frontend `apacEconomies.ts` |
-| `trade` | `TradeObservation`, `ProductClassification`, `TradePartnerReference` | Core fact table and classification/partner references |
-| `sources` | `DataSource`, `DatasetRelease` | Provider registry, licence metadata, dataset-level publication tracking |
+| `economies` | `Economy` | Registry of APAC economies with PostGIS `PointField(srid=4326)` centroid; seeded from frontend `apacEconomies.ts` (detailed boundaries kept separate) |
+| `trade` | `TradeObservation`, `ProductClassification`, `TradePartnerReference` | Core fact table (including nullable `partner2_id`) and classification/partner references |
+| `sources` | `DataSource`, `DatasetRelease` | Provider registry, licence metadata, immutable append-only dataset release ledger |
 | `ingestion` | `IngestionRun` | Celery tasks; Comtrade API client; rate-limit management; error handling |
 
 ### Technology choices
@@ -64,6 +64,8 @@ backend/
 - Every response that includes trade data must include a `source_attribution` field in the response envelope.
 - Pagination on all list endpoints (cursor-based for large observation queries).
 - `observation_status` is returned on every trade observation, distinguishing `reported`, `estimate`, `derived`, and `placeholder`.
+- **Immutable release selection:** API queries default to the latest `accepted` `DatasetRelease` per logical dataset, while supporting explicit release selection (e.g. `?release_id=<id>`) so historical/revised releases remain queryable.
+- **Flow exposure:** Storage preserves original source flow codes (and permits future source codes), while the API initially exposes `M`, `X`, `RX`, and `RM`.
 - `balance` appears only in computed responses, never as a raw stored flow. Computed balance responses carry `observation_status: "derived"`.
 - Transport and trade endpoints are under separate URL prefixes (`/api/v1/trade/` and `/api/v1/transport/`) and must not share serialiser logic.
 
@@ -81,7 +83,7 @@ Celery Beat (scheduler)
             └── On failure: sets status=failed, writes error_detail
 ```
 
-Rate-limit enforcement: a Celery rate-limit decorator or Redis token bucket enforces 1 call/second for the free tier, 5/second for Premium. The rate limit value is read from environment config, not hardcoded.
+Rate-limit enforcement: a Celery rate-limit decorator or Redis token bucket enforces 1 call/second for the free tier, 5/second if ever upgraded. Start on the UN Comtrade free tier (500 calls/day, 1 call/second) and upgrade only when measured usage justifies it. The rate limit value is read from environment config, not hardcoded.
 
 ### Environment variables (required)
 
@@ -103,14 +105,15 @@ None of these may appear in source code or in any file tracked by git.
 ## Data pipeline — [Proposed]
 
 ```
-1. Discover availability   GET /getDA/C/A/HS → DatasetRelease pre-check
-2. Fetch metadata          GET /getMetadata/C/A/HS → store valuation/currency notes
-3. Fetch trade data        GET /data/v1/C/A/HS (authenticated) → paginated if needed
-4. Validate schema         Check required fields, type coercion, flow_code whitelist
-5. Classify partners       Look up / create TradePartnerReference rows
-6. Upsert observations     ON CONFLICT DO UPDATE on unique constraint
-7. Mark run complete       IngestionRun.status = completed
-8. Expose via API          DRF serialiser → /api/v1/trade/observations/
+1. Discover availability   GET /getDA/C/A/HS → compare checksum/last_released against latest accepted DatasetRelease
+2. Create release/run      Insert IngestionRun (running) + new immutable DatasetRelease (pending) if new/revised
+3. Fetch metadata          GET /getMetadata/C/A/HS → store valuation/currency notes
+4. Fetch trade data        GET /data/v1/C/A/HS (authenticated) → paginated if needed
+5. Validate schema         Check required fields, type coercion, prohibit flow_code='balance'
+6. Classify partners       Look up / create TradePartnerReference rows (partner_id + nullable partner2_id)
+7. Insert observations     Append rows tied to new dataset_release_id (idempotent within release; never overwrite prior releases)
+8. Finalise release & run  Promote DatasetRelease to accepted; mark IngestionRun completed
+9. Expose via API          DRF serialiser → /api/v1/trade/observations/ (latest accepted release by default; explicit release supported)
 ```
 
 ---
@@ -123,14 +126,14 @@ None of these may appear in source code or in any file tracked by git.
 - Separate serialisers with no shared base class.
 - `TransportMovementObservation.cargoInferenceProhibited: true` enforced in the frontend type system.
 
-**Balance is derived, not stored.** The `TradeObservation` table has a CHECK constraint prohibiting `flow_code = 'balance'`. Serialisers that return a balance figure must set `observation_status = 'derived'`.
+**Balance is derived, not stored.** The `TradeObservation` table has a CHECK constraint prohibiting `flow_code = 'balance'` while preserving original and future source flow codes. Public API endpoints initially expose `M`, `X`, `RX`, and `RM`, and serialisers returning a derived `balance` figure must set `observation_status = 'derived'`.
 
 ---
 
 ## Quality requirements — [Confirmed direction]
 
-- Reproducible ingestion: `IngestionRun` records every fetch with timestamps and counts.
-- Explicit provenance: every `TradeObservation` carries `source_id`, `dataset_release_id`, `retrieved_at`.
+- Reproducible ingestion: `IngestionRun` records every fetch with timestamps and counts, and `DatasetRelease` versions are immutable and append-only.
+- Explicit provenance: every `TradeObservation` retains `source_id`, `dataset_release_id`, `product_id`, `cl_code`, `is_original_classification`, `flow_code`, `retrieved_at`, and `ingestion_run_id` (`NOT NULL`).
 - Tests required for: classification mapping, balance derivation, flow-code validation, rate-limit logic, upsert idempotency.
 - Rate limiting, retries with exponential back-off, and graceful handling of Comtrade outages.
 - No secrets in source code, logs, or API responses.
@@ -140,21 +143,22 @@ None of these may appear in source code or in any file tracked by git.
 
 ## CI — [Proposed, Milestone 2A]
 
-See `docs/PROJECT_OVERVIEW.md` for the full CI pipeline specification. Summary:
+See `docs/CI_AND_SECRETS.md` and `.github/workflows/ci.yml` for the full CI pipeline specification. Summary:
 
-- Frontend: Astro type-check and build.
-- Earth dataset: validation script.
-- Python: Ruff lint, Django system checks, pytest.
-- Secrets: no secrets in environment; `COMTRADE_API_KEY` injected as a GitHub Actions secret and never logged.
+- Frontend (`frontend-check`, `earth-validate`): Astro type-check, static build, and Earth dataset validation using `frontend/.node-version`.
+- Backend (`python-lint`, `python-test`, `django-check`): Ruff lint, pytest unit tests, and Django system checks — gated via `needs.backend-presence.outputs.ready == 'true'` until Milestone 2B scaffolds `backend/.python-version`, `backend/requirements/*.txt`, and `backend/manage.py`.
+- Secrets: no secrets in CI; `COMTRADE_API_KEY` is never referenced in `.github/workflows/ci.yml`.
 
 ---
 
-## Open decisions
+## Confirmed Milestone 2A decisions & deferred scope
 
-| Decision | Options | Status |
+| Decision | Resolution | Status |
 |---|---|---|
-| Revised dataset handling | Overwrite / append / soft-delete | Undecided — needed before first ingestion |
-| Extended flow codes (MIP, XIP, etc.) | Store or skip | Deferred to post-pilot |
-| Tariffline scope | Chapter-level only vs. 6-digit subheadings | Deferred to post-pilot |
-| PostGIS geometry on Economy | Centroid column in `Economy` vs. separate table | Deferred to MVP |
-| `partner2Code` storage | Store or skip | Deferred to tariffline scope decision |
+| Revised dataset handling | Immutable, append-only `DatasetRelease`; release-aware observation uniqueness; API defaults to latest `accepted` release with explicit release selection | Confirmed |
+| Flow codes | Preserve original Comtrade flow codes (allow future codes); never store `balance`; initially expose `M`, `X`, `RX`, `RM` | Confirmed |
+| `partner2Code` storage | Nullable `partner2_id` FK referencing `TradePartnerReference` on `TradeObservation` | Confirmed |
+| PostGIS geometry on `Economy` | Store centroid as PostGIS `PointField(srid=4326)`; detailed boundaries remain separate | Confirmed |
+| Pilot HS granularity | Chapter-level (2-digit) HS data for pilot; HS-6 tariffline ingestion deferred | Confirmed |
+| Comtrade API tier | Start on free tier; upgrade only when measured usage justifies it | Confirmed |
+| Observation provenance | Retain `source_id`, `dataset_release_id`, `product_id`, `cl_code`, `is_original_classification`, `flow_code`, `retrieved_at`, `ingestion_run_id` (`NOT NULL`) | Confirmed |

@@ -41,7 +41,7 @@ The goal is to make regional trade data easier to explore through an interactive
 |---|---|---|
 | Frontend shell | Astro + TypeScript | ✅ Implemented |
 | Landing globe | Three.js + custom GLSL shaders | ✅ Implemented |
-| Geographic explorer | MapLibre GL JS | ✅ Implemented |
+| Geographic explorer | MapLibre GL JS | 📋 Planned (`/explore` route scaffolded) |
 | Backend API | Django REST Framework | 📋 Architecture designed |
 | Database | PostgreSQL + PostGIS | 📋 Architecture designed |
 | Background ingestion | Celery + Redis | 📋 Architecture designed |
@@ -68,6 +68,7 @@ apac-tradescope/
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System architecture decisions and boundaries
 - [`docs/BACKEND_DATA_MODEL.md`](docs/BACKEND_DATA_MODEL.md) — Relational data model specification and ERD
+- [`docs/CI_AND_SECRETS.md`](docs/CI_AND_SECRETS.md) — CI workflow gates, version pinning, and secret-management policy
 - [`docs/COMTRADE_FIELD_MAPPING.md`](docs/COMTRADE_FIELD_MAPPING.md) — UN Comtrade API validation, field mapping, pilot scope
 - [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md) — Data source register and assessment
 - [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md) — Mission, principles, and milestone status

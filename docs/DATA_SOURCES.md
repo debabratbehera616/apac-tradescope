@@ -78,9 +78,9 @@ Reporters: Japan (392), Australia (36), Singapore (702).
 Periods: 2021, 2022.  
 Classification: H6 (HS 2022), `isOriginalClassification=true`.  
 Flows: M (import) and X (export).  
-Commodities: 8 HS chapters matching `frontend/src/data/hsClassifications.ts` (27, 30, 39, 72, 84, 85, 87, 90).  
+Commodities: 8 HS chapters matching `frontend/src/data/hsClassifications.ts` (27, 30, 39, 72, 84, 85, 87, 90); HS-6 tariffline ingestion deferred.  
 Partner: 0 (World aggregate).  
-Expected call count: ~102 calls. Fits within free-tier budget.
+Expected call count: ~102 calls. Pilot starts on the free tier; upgrade only when measured usage justifies it.
 
 ### Known limitations
 
