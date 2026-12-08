@@ -2,8 +2,8 @@
 import { APAC_ECONOMIES, INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
 ---
 
-<div class="flex flex-col justify-between gap-8 pt-2">
-  <div class="space-y-6">
+<div class="flex flex-col justify-between gap-6 md:gap-8 pt-1 md:pt-2">
+  <div class="space-y-4 md:space-y-6">
     <p class="inline-flex items-center gap-2.5 text-xs font-medium text-muted">
       <span class="inline-block h-2 w-2 bg-amber" aria-hidden="true"></span>
       <span>Foundation stage: Asia-Pacific trade and logistics observatory</span>
@@ -37,7 +37,7 @@ import { APAC_ECONOMIES, INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
     </div>
   </div>
 
-  <dl class="grid grid-cols-2 gap-6 border-t border-border pt-6">
+  <dl class="grid grid-cols-2 gap-4 sm:gap-6 border-t border-border pt-4 md:pt-6">
     <div>
       <dt class="text-xs text-muted">Initial focal coordinate</dt>
       <dd class="tabular-data mt-1 text-sm font-medium text-ink">
@@ -46,8 +46,8 @@ import { APAC_ECONOMIES, INITIAL_GLOBE_FOCUS } from '@/data/apacEconomies';
     </div>
     <div>
       <dt class="text-xs text-muted">Scoped APAC economies</dt>
-      <dd class="tabular-data mt-1 text-sm font-medium text-ink">
-        {APAC_ECONOMIES.length} reference ISO codes
+      <dd class="mt-1 text-sm font-medium text-ink">
+        <span class="tabular-data">{APAC_ECONOMIES.length}</span> reference ISO codes
       </dd>
     </div>
   </dl>

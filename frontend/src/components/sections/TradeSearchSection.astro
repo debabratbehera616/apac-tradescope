@@ -3,13 +3,13 @@ import AttributionMeta from '@/components/ui/AttributionMeta.astro';
 import { APAC_ECONOMIES } from '@/data/apacEconomies';
 import { HS_REFERENCE_CHAPTERS } from '@/data/hsClassifications';
 import { PLACEHOLDER_TRADE_OBSERVATIONS } from '@/data/placeholders';
-
-const filterEconomies = APAC_ECONOMIES.filter((eco) =>
-  ['JPN', 'SGP', 'KOR', 'IDN', 'PHL', 'PNG', 'AUS', 'IND'].includes(eco.iso3)
-);
 ---
 
-<section id="trade-search" aria-labelledby="trade-search-heading" class="scroll-mt-20 pt-10 border-t border-border">
+<section
+  id="trade-search"
+  aria-labelledby="trade-search-heading"
+  class="[@media(min-height:640px)]:scroll-mt-[440px] sm:[@media(min-height:640px)]:scroll-mt-[432px] lg:scroll-mt-20 pt-10 border-t border-border"
+>
   <div class="space-y-6">
     <div class="space-y-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -38,13 +38,13 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
             id="trade-search-input"
             type="search"
             autocomplete="off"
-            placeholder="Try JPN, Indonesia, HS 85, pharmaceuticals..."
-            class="min-h-11 w-full rounded-[2px] border border-border-strong bg-ground px-3.5 py-2 text-sm text-ink placeholder:text-muted/75"
+            placeholder="Try JPN, Indonesia, HS 85..."
+            class="[@media(min-height:640px)]:scroll-mt-[440px] sm:[@media(min-height:640px)]:scroll-mt-[432px] lg:scroll-mt-24 min-h-11 w-full rounded-[2px] border border-border-strong bg-ground px-3.5 py-2 text-sm text-ink placeholder:text-muted/75"
           />
           <button
             type="button"
             id="trade-search-clear"
-            class="min-h-11 shrink-0 rounded-[2px] border border-border-strong bg-ground px-4 py-2 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
+            class="[@media(min-height:640px)]:scroll-mt-[440px] sm:[@media(min-height:640px)]:scroll-mt-[432px] lg:scroll-mt-24 min-h-11 shrink-0 rounded-[2px] border border-border-strong bg-ground px-4 py-2 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
           >
             Clear filter
           </button>
@@ -58,18 +58,20 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
             type="button"
             data-search-iso="ALL"
             aria-pressed="true"
-            class="min-h-8 rounded-[2px] border border-signal bg-signal px-2.5 py-1 text-xs font-semibold text-ground transition-colors"
+            class="[@media(min-height:640px)]:scroll-mt-[440px] sm:[@media(min-height:640px)]:scroll-mt-[432px] lg:scroll-mt-24 min-h-8 rounded-[2px] border border-signal bg-signal px-2.5 py-1 text-xs font-semibold text-ground transition-colors"
           >
             All APAC
           </button>
           {
-            filterEconomies.map((eco) => (
+            APAC_ECONOMIES.map((eco) => (
               <button
                 type="button"
                 data-search-iso={eco.iso3}
                 data-search-m49={eco.m49Code}
+                data-search-eco-name={eco.name.toLowerCase()}
+                data-search-iso2={eco.iso2.toLowerCase()}
                 aria-pressed="false"
-                class="min-h-8 rounded-[2px] border border-border bg-ground px-2.5 py-1 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
+                class="[@media(min-height:640px)]:scroll-mt-[440px] sm:[@media(min-height:640px)]:scroll-mt-[432px] lg:scroll-mt-24 min-h-8 rounded-[2px] border border-border bg-ground px-2.5 py-1 text-xs font-medium text-muted hover:border-signal hover:text-ink transition-colors"
               >
                 {eco.name}
               </button>
@@ -87,7 +89,7 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
                 type="button"
                 data-search-hs={chapter.code}
                 aria-pressed="false"
-                class="min-h-8 rounded-[2px] border border-border bg-ground px-2.5 py-1 text-xs text-muted hover:border-signal hover:text-ink transition-colors"
+                class="[@media(min-height:640px)]:scroll-mt-[440px] sm:[@media(min-height:640px)]:scroll-mt-[432px] lg:scroll-mt-24 min-h-8 rounded-[2px] border border-border bg-ground px-2.5 py-1 text-xs text-muted hover:border-signal hover:text-ink transition-colors"
               >
                 <span class="tabular-data text-signal mr-1">HS {chapter.code}</span>
                 <span>{chapter.label.split(',')[0]}</span>
@@ -103,7 +105,7 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
         <span id="trade-search-count">
           Showing {PLACEHOLDER_TRADE_OBSERVATIONS.length} placeholder schema slots
         </span>
-        <span class="tabular-data">Value / Qty: null (awaiting API)</span>
+        <span>Value / Qty: <span class="tabular-data">null</span> (awaiting API)</span>
       </div>
 
       <div id="trade-search-results" class="space-y-3">
@@ -196,6 +198,7 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
       btn.classList.toggle('border-signal', selected);
       btn.classList.toggle('text-ground', selected);
       btn.classList.toggle('font-semibold', selected);
+      btn.classList.toggle('font-medium', !selected);
       btn.classList.toggle('bg-ground', !selected);
       btn.classList.toggle('border-border', !selected);
       btn.classList.toggle('text-muted', !selected);
@@ -209,6 +212,33 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
       btn.classList.toggle('border-border', !selected);
       btn.classList.toggle('text-muted', !selected);
     });
+  }
+
+  function resolveHighlightM49(query: string): string | null {
+    if (activeIso !== 'ALL') {
+      const selectedBtn = Array.from(ecoButtons).find((b) => b.dataset.searchIso === activeIso);
+      return selectedBtn?.dataset.searchM49 ?? null;
+    }
+    if (query.length < 2) return null;
+
+    const candidateButtons = Array.from(ecoButtons).filter(
+      (btn) => (btn.dataset.searchIso || '').toLowerCase() !== 'all'
+    );
+
+    const exactMatches = candidateButtons.filter((btn) => {
+      const iso3 = (btn.dataset.searchIso || '').toLowerCase();
+      const iso2 = btn.dataset.searchIso2 || '';
+      const name = btn.dataset.searchEcoName || '';
+      return iso3 === query || iso2 === query || name === query;
+    });
+    if (exactMatches.length === 1) {
+      return exactMatches[0]?.dataset.searchM49 ?? null;
+    }
+
+    const prefixMatches = candidateButtons.filter((btn) =>
+      (btn.dataset.searchEcoName || '').startsWith(query)
+    );
+    return prefixMatches.length === 1 ? (prefixMatches[0]?.dataset.searchM49 ?? null) : null;
   }
 
   function applyFilters() {
@@ -236,35 +266,103 @@ const filterEconomies = APAC_ECONOMIES.filter((eco) =>
     if (emptyEl) {
       emptyEl.hidden = visible > 0;
     }
+
+    const m49Code = resolveHighlightM49(query);
+    window.dispatchEvent(new CustomEvent('apac:highlight-economy', { detail: { m49Code } }));
   }
 
-  ecoButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeIso = btn.dataset.searchIso || 'ALL';
-      const m49Code = activeIso === 'ALL' ? null : (btn.dataset.searchM49 ?? null);
-      window.dispatchEvent(new CustomEvent('apac:highlight-economy', { detail: { m49Code } }));
-      syncButtonStyles();
-      applyFilters();
+  let searchController: AbortController | null = null;
+
+  const sectionEl = document.getElementById('trade-search');
+
+  function ensureFocusedControlClearOfStickyStage(target: EventTarget | null) {
+    if (!(target instanceof HTMLElement)) return;
+    const stageEl = document.getElementById('earth-stage');
+    const stickyWrapper = stageEl?.parentElement;
+    if (!stageEl || !stickyWrapper || getComputedStyle(stickyWrapper).position !== 'sticky') {
+      return;
+    }
+    const stageRect = stageEl.getBoundingClientRect();
+    if (stageRect.bottom <= 65) return;
+    const targetRect = target.getBoundingClientRect();
+    // Only adjust when the Earth stage sits above the control (mobile/tablet single-column docking)
+    if (targetRect.left >= stageRect.right || stageRect.left >= targetRect.right) {
+      return;
+    }
+    const minClearTop = stageRect.bottom + 12;
+    if (targetRect.top < minClearTop) {
+      window.scrollBy({
+        top: targetRect.top - minClearTop,
+        behavior: 'instant',
+      });
+    }
+  }
+
+  function bindSearchListeners() {
+    if (searchController) return;
+    searchController = new AbortController();
+    const { signal } = searchController;
+
+    sectionEl?.addEventListener(
+      'focusin',
+      (event) => {
+        ensureFocusedControlClearOfStickyStage(event.target);
+      },
+      { signal }
+    );
+
+    ecoButtons.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          activeIso = btn.dataset.searchIso || 'ALL';
+          syncButtonStyles();
+          applyFilters();
+        },
+        { signal }
+      );
     });
+
+    hsButtons.forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const code = btn.dataset.searchHs || '';
+          activeHs = activeHs === code ? '' : code;
+          syncButtonStyles();
+          applyFilters();
+        },
+        { signal }
+      );
+    });
+
+    inputEl?.addEventListener('input', applyFilters, { signal });
+
+    clearBtn?.addEventListener(
+      'click',
+      () => {
+        if (inputEl) inputEl.value = '';
+        activeIso = 'ALL';
+        activeHs = '';
+        syncButtonStyles();
+        applyFilters();
+      },
+      { signal }
+    );
+  }
+
+  bindSearchListeners();
+
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) {
+      searchController?.abort();
+      searchController = null;
+    }
   });
 
-  hsButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const code = btn.dataset.searchHs || '';
-      activeHs = activeHs === code ? '' : code;
-      syncButtonStyles();
-      applyFilters();
-    });
-  });
-
-  inputEl?.addEventListener('input', applyFilters);
-
-  clearBtn?.addEventListener('click', () => {
-    if (inputEl) inputEl.value = '';
-    activeIso = 'ALL';
-    activeHs = '';
-    window.dispatchEvent(new CustomEvent('apac:highlight-economy', { detail: { m49Code: null } }));
-    syncButtonStyles();
-    applyFilters();
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      bindSearchListeners();
+    }
   });
 </script>

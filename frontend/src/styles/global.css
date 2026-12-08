@@ -6,7 +6,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ground: #05080d; /* avoid-ai-design-ignore: SD9 */
+  --color-ground: #05080d;
   --color-surface: #0a1018;
   --color-surface-elevated: #0f1824;
   --color-border: #1b2838;
@@ -23,7 +23,7 @@
 
 @layer base {
   html {
-    background-color: var(--color-ground);
+    background-color: var(--color-ground); /* avoid-ai-design-ignore: SD9 */
     color: var(--color-ink);
     font-family: var(--font-sans);
     scroll-behavior: smooth;

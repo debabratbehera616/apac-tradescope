@@ -66,6 +66,7 @@ export class ParticleEarthScene {
   private reducedMotion = false;
   private isVisibleInViewport = true;
   private isTabVisible = true;
+  private isPageSuspended = false;
   private isContextLost = false;
   private isDisposed = false;
   private rafId: number | null = null;
@@ -213,9 +214,11 @@ export class ParticleEarthScene {
 
     this.setupObservers();
     this.handleResize();
-    this.emitStatus();
-    this.renderSingleFrame();
-    this.startLoopIfActive();
+    if (!this.isContextLost) {
+      this.emitStatus();
+      this.renderSingleFrame();
+      this.startLoopIfActive();
+    }
   }
 
   public setFieldMode(mode: PointerFieldMode): void {
@@ -251,7 +254,57 @@ export class ParticleEarthScene {
   }
 
   public setScrollState(next: Partial<EarthScrollState>): void {
-    this.scrollState = { ...this.scrollState, ...next };
+    this.scrollState = {
+      progress: next.progress ?? this.scrollState.progress,
+      cameraZOffset: next.cameraZOffset ?? this.scrollState.cameraZOffset,
+      yawOffsetRad: next.yawOffsetRad ?? this.scrollState.yawOffsetRad,
+      pitchOffsetRad: next.pitchOffsetRad ?? this.scrollState.pitchOffsetRad,
+      dispersion: next.dispersion ?? this.scrollState.dispersion,
+    };
+    this.applyScrollTransforms();
+    if (this.reducedMotion) {
+      this.renderSingleFrame();
+    }
+  }
+
+  public pause(): void {
+    this.isPageSuspended = true;
+    this.stopLoop();
+  }
+
+  public resume(reducedMotionOverride?: boolean): void {
+    if (this.isDisposed) return;
+    this.isPageSuspended = false;
+
+    const currentReducedMotion =
+      reducedMotionOverride ??
+      this.reducedMotionQuery?.matches ??
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (currentReducedMotion !== this.reducedMotion) {
+      this.reducedMotion = currentReducedMotion;
+      if (this.earthMaterial) {
+        this.earthMaterial.uniforms.uReducedMotion!.value = this.reducedMotion ? 1.0 : 0.0;
+      }
+      this.applyScrollTransforms();
+    }
+
+    if (!this.renderer || this.isContextLost) {
+      return;
+    }
+
+    this.handleResize();
+    this.emitStatus();
+    this.renderSingleFrame();
+    if (!this.reducedMotion) {
+      this.startLoopIfActive();
+    }
+  }
+
+  public get disposed(): boolean {
+    return this.isDisposed;
+  }
+
+  private applyScrollTransforms(): void {
     if (this.scrollPivotGroup) {
       this.scrollPivotGroup.rotation.set(
         this.reducedMotion ? 0 : this.scrollState.pitchOffsetRad,
@@ -268,9 +321,6 @@ export class ParticleEarthScene {
       this.earthMaterial.uniforms.uScrollDispersion!.value = this.reducedMotion
         ? 0
         : this.scrollState.dispersion;
-    }
-    if (this.reducedMotion) {
-      this.renderSingleFrame();
     }
   }
 
@@ -427,6 +477,7 @@ export class ParticleEarthScene {
     if (this.earthMaterial) {
       this.earthMaterial.uniforms.uReducedMotion!.value = this.reducedMotion ? 1.0 : 0.0;
     }
+    this.applyScrollTransforms();
     this.emitStatus();
     this.renderSingleFrame();
     if (!this.reducedMotion) {
@@ -459,7 +510,7 @@ export class ParticleEarthScene {
   };
 
   private startLoopIfActive(): void {
-    if (this.isDisposed || this.isContextLost || this.rafId !== null) return;
+    if (this.isDisposed || this.isContextLost || this.isPageSuspended || this.rafId !== null) return;
     if (!this.isVisibleInViewport || !this.isTabVisible) return;
     this.lastTimestampMs = performance.now();
     this.rafId = requestAnimationFrame(this.tick);
@@ -473,7 +524,13 @@ export class ParticleEarthScene {
   }
 
   private readonly tick = (nowMs: number): void => {
-    if (this.isDisposed || this.isContextLost || !this.isVisibleInViewport || !this.isTabVisible) {
+    if (
+      this.isDisposed ||
+      this.isContextLost ||
+      this.isPageSuspended ||
+      !this.isVisibleInViewport ||
+      !this.isTabVisible
+    ) {
       this.rafId = null;
       return;
     }

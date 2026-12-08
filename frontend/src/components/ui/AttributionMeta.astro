@@ -16,12 +16,12 @@ const { sourceName, reportingPeriod, unitOrCurrency, isPlaceholder = true } = As
   </div>
   <div>
     <dt class="text-muted">Reporting period</dt>
-    <dd class="tabular-data mt-0.5 text-ink">{reportingPeriod}</dd>
+    <dd class="mt-0.5 text-ink">{reportingPeriod}</dd>
   </div>
   <div>
     <dt class="text-muted">Unit / Status</dt>
     <dd class="mt-0.5 flex flex-wrap items-center gap-2 text-ink">
-      <span class="tabular-data">{unitOrCurrency}</span>
+      <span>{unitOrCurrency}</span>
       {
         isPlaceholder && (
           <span class="inline-flex items-center gap-1.5 text-amber">

@@ -8,13 +8,16 @@ import ObservatoryCta from '@/components/sections/ObservatoryCta.astro';
 ---
 
 <BaseLayout>
-  <section id="observatory-scroll-zone" class="mx-auto max-w-[85rem] px-5 py-10 md:px-10 md:py-16">
-    <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-x-12 lg:gap-y-12">
+  <section id="observatory-scroll-zone" class="mx-auto max-w-[85rem] px-5 py-6 md:px-10 md:py-12 lg:py-16">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-x-12 lg:gap-y-12">
       <div class="lg:col-span-6 lg:row-start-1">
         <HeroSection />
       </div>
 
-      <div class="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-20">
+      <div
+        data-earth-sticky-wrapper
+        class="[@media(min-height:640px)]:sticky [@media(min-height:640px)]:top-[65px] [@media(min-height:640px)]:z-20 bg-ground pb-2 lg:pb-0 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-20 lg:z-10"
+      >
         <EarthStageMount />
       </div>
 

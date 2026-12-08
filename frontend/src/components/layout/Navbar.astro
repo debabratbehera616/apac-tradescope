@@ -96,6 +96,8 @@ const normalizedPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
   const drawer = document.getElementById('mobile-navigation-drawer');
 
   if (toggleBtn && drawer) {
+    let navController: AbortController | null = null;
+
     const closeDrawer = () => {
       drawer.hidden = true;
       toggleBtn.setAttribute('aria-expanded', 'false');
@@ -108,18 +110,64 @@ const normalizedPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
       toggleBtn.setAttribute('aria-label', 'Close navigation menu');
     };
 
-    toggleBtn.addEventListener('click', () => {
-      if (drawer.hidden) {
-        openDrawer();
-      } else {
-        closeDrawer();
+    const bindNavListeners = () => {
+      if (navController) return;
+      navController = new AbortController();
+      const { signal } = navController;
+
+      toggleBtn.addEventListener(
+        'click',
+        () => {
+          if (drawer.hidden) {
+            openDrawer();
+          } else {
+            closeDrawer();
+          }
+        },
+        { signal }
+      );
+
+      drawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', closeDrawer, { signal });
+      });
+
+      document.addEventListener(
+        'keydown',
+        (event) => {
+          if (event.key === 'Escape' && !drawer.hidden) {
+            closeDrawer();
+            toggleBtn.focus();
+          }
+        },
+        { signal }
+      );
+
+      const desktopQuery = window.matchMedia('(min-width: 768px)');
+      desktopQuery.addEventListener(
+        'change',
+        (event) => {
+          if (event.matches && !drawer.hidden) {
+            closeDrawer();
+          }
+        },
+        { signal }
+      );
+    };
+
+    bindNavListeners();
+
+    window.addEventListener('pagehide', (event) => {
+      closeDrawer();
+      if (!event.persisted) {
+        navController?.abort();
+        navController = null;
       }
     });
 
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !drawer.hidden) {
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
         closeDrawer();
-        toggleBtn.focus();
+        bindNavListeners();
       }
     });
   }

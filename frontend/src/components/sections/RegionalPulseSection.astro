@@ -1,4 +1,5 @@
 ---
+import { APAC_ECONOMIES } from '@/data/apacEconomies';
 import { REGIONAL_TRADE_PULSE_SLOTS } from '@/data/placeholders';
 ---
 
@@ -42,11 +43,11 @@ import { REGIONAL_TRADE_PULSE_SLOTS } from '@/data/placeholders';
               </div>
               <div>
                 <dt class="text-muted">Reporting period</dt>
-                <dd class="tabular-data mt-0.5 text-ink">{slot.referencePeriod}</dd>
+                <dd class="mt-0.5 text-ink">{slot.referencePeriod}</dd>
               </div>
               <div>
                 <dt class="text-muted">Unit / Currency</dt>
-                <dd class="tabular-data mt-0.5 text-ink">{slot.unitOrCurrency}</dd>
+                <dd class="mt-0.5 text-ink">{slot.unitOrCurrency}</dd>
               </div>
               <div>
                 <dt class="text-muted">Pipeline state</dt>
@@ -79,8 +80,8 @@ import { REGIONAL_TRADE_PULSE_SLOTS } from '@/data/placeholders';
                   <p class="mt-1 text-xs leading-relaxed text-muted">{slot.questionAnswered}</p>
                 </td>
                 <td class="px-4 py-4 text-ink">{slot.candidateSource}</td>
-                <td class="tabular-data px-4 py-4 text-xs text-muted">{slot.referencePeriod}</td>
-                <td class="tabular-data px-4 py-4 text-xs text-muted">{slot.unitOrCurrency}</td>
+                <td class="px-4 py-4 text-xs text-muted">{slot.referencePeriod}</td>
+                <td class="px-4 py-4 text-xs text-muted">{slot.unitOrCurrency}</td>
                 <td class="px-4 py-4 text-right">
                   <span class="inline-flex items-center justify-end gap-1.5 text-xs font-medium text-amber">
                     <span class="inline-block h-1.5 w-1.5 bg-amber" aria-hidden="true" />
@@ -100,7 +101,7 @@ import { REGIONAL_TRADE_PULSE_SLOTS } from '@/data/placeholders';
         Candidate statistical sources remain subject to licensing, rate-limit, and attribution review.
       </p>
       <a href="/economies" class="font-medium text-signal hover:text-ink transition-colors">
-        View all 13 scoped APAC economy identifiers
+        View all {APAC_ECONOMIES.length} scoped APAC economy identifiers
       </a>
     </div>
   </div>
