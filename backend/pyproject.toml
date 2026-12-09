@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=74"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "apac-tradescope-backend"
+version = "0.1.0"
+description = "APAC TradeScope — backend API"
+requires-python = ">=3.12"
+readme = "README.md"
+
+# ---------------------------------------------------------------------------
+# Ruff — linter and formatter
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+# Exclude directories that should not be linted.
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "*.egg-info",
+    "staticfiles",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade
+    "N",    # pep8-naming
+    "S",    # flake8-bandit (security)
+    "DJ",   # flake8-django
+]
+ignore = [
+    "S101",  # Use of assert detected — pytest tests use assert deliberately.
+    "DJ001", # Avoid using null=True on string-based fields — acceptable for optional FK fields.
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test files may use assert and may import * from settings in conftest.
+"backend/apps/*/tests/**" = ["S101", "S105", "S106"]
+"backend/apps/*/tests.py" = ["S101", "S105", "S106"]
+"backend/tradescope/settings/*.py" = ["F405", "F403"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "tradescope"]
+known-third-party = ["django", "rest_framework", "decouple"]
+
+# ---------------------------------------------------------------------------
+# pytest
+# ---------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+# Point pytest-django at the CI settings module so tests can run without
+# a local .env file.  The CI workflow injects DJANGO_SETTINGS_MODULE as an
+# environment variable; this provides a safe default for local test runs.
+DJANGO_SETTINGS_MODULE = "tradescope.settings.ci"
+
+# Treat the backend/ directory as the root so that `pytest backend/` resolves
+# imports correctly without an installed package.
+pythonpath = ["."]
+
+# Discover tests in any file matching these patterns.
+testpaths = ["backend"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+# Short, clean output.
+addopts = "--tb=short -q"

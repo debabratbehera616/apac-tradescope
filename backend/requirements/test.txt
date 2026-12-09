@@ -1,0 +1,15 @@
+# APAC TradeScope — test dependencies
+#
+# Includes all runtime dependencies plus the test toolchain.
+# The CI workflow installs only this file for the python-test job,
+# so it must be self-contained (base.txt contents are repeated below).
+
+# --- runtime (from base.txt) ---
+Django==5.2.20
+djangorestframework==3.18.3
+python-decouple==3.8
+gunicorn==27.0.1
+
+# --- test toolchain ---
+pytest==9.2.0
+pytest-django==4.14.0

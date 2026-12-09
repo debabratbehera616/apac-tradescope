@@ -1,0 +1,23 @@
+# APAC TradeScope — runtime dependencies
+#
+# Django 5.2 LTS is used in preference to 6.x for stability and confirmed
+# compatibility with Python 3.12. The LTS branch receives security fixes
+# until April 2028, which covers the planned project timeline.
+#
+# djangorestframework 3.18.x is the current stable release and supports
+# Django 5.2.
+#
+# python-decouple 3.8 is specified in the architecture document as the
+# chosen config-management library.
+#
+# gunicorn 27.x is the standard Python WSGI server for production.
+#
+# psycopg2-binary is intentionally NOT included here: it will be added
+# when the PostgreSQL/PostGIS database connection is wired up in a later
+# milestone. The binary distribution is used for development; production
+# will use the source distribution.
+
+Django==5.2.20
+djangorestframework==3.18.3
+python-decouple==3.8
+gunicorn==27.0.1
