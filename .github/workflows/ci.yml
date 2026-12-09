@@ -148,7 +148,7 @@ jobs:
     env:
       DJANGO_SETTINGS_MODULE: tradescope.settings.ci
       DJANGO_SECRET_KEY: ci-only-not-secret-not-used-in-production
-      DATABASE_URL: sqlite:///:memory:
+      DATABASE_URL: "sqlite:///:memory:"
       REDIS_URL: ""
 
     steps:
@@ -178,7 +178,7 @@ jobs:
     env:
       DJANGO_SETTINGS_MODULE: tradescope.settings.ci
       DJANGO_SECRET_KEY: ci-only-not-secret-not-used-in-production
-      DATABASE_URL: sqlite:///:memory:
+      DATABASE_URL: "sqlite:///:memory:"
       REDIS_URL: ""
 
     steps:
